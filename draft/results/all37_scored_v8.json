@@ -1,0 +1,1009 @@
+{
+  "model": "Phi-4-mini-instruct-Q4_K_M.gguf",
+  "n_ctx": 4096,
+  "items": [
+    {
+      "id": "hint1",
+      "question": "How many mortgages have a loan value greater than the applicant income?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE loan_amount_000s > applicant_income_000s;",
+      "expect": {
+        "number": 260878
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a WHERE a.loan_amount_000s > a.applicant_income_000s;\n",
+      "sql": "SELECT COUNT(*) FROM application a WHERE a.loan_amount_000s > a.applicant_income_000s;",
+      "extract_error": null,
+      "seconds": 68.9,
+      "prompt_tokens": 2682,
+      "result": {
+        "ok": true,
+        "columns": [
+          "count"
+        ],
+        "rows": [
+          [
+            260878
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "hint2",
+      "question": "What is the average income of owner occupied applications?",
+      "reference_sql": "SELECT ROUND(AVG(a.applicant_income_000s), 2) FROM application a JOIN owner_occupancy o ON o.owner_occupancy = a.owner_occupancy WHERE o.owner_occupancy_name = 'Owner-occupied as a principal dwelling';",
+      "expect": {
+        "number": 159.58,
+        "tolerance": 0.01
+      },
+      "llm_output": "SELECT ROUND(AVG(a.applicant_income_000s), 2) AS avg_income FROM application a WHERE a.owner_occupancy = 1;\n",
+      "sql": "SELECT ROUND(AVG(a.applicant_income_000s), 2) AS avg_income FROM application a WHERE a.owner_occupancy = 1;",
+      "extract_error": null,
+      "seconds": 13.7,
+      "prompt_tokens": 2679,
+      "result": {
+        "ok": true,
+        "columns": [
+          "avg_income"
+        ],
+        "rows": [
+          [
+            159.58
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "hint3",
+      "question": "What is the most common loan denial reason?",
+      "reference_sql": "SELECT d.denial_reason_name, COUNT(*) FROM application_denial_reason ad JOIN denial_reason d ON d.denial_reason = ad.denial_reason GROUP BY d.denial_reason_name ORDER BY COUNT(*) DESC LIMIT 1;",
+      "expect": {
+        "text": "Debt-to-income ratio"
+      },
+      "llm_output": "SELECT d.denial_reason_name, COUNT(*) AS applications\nFROM application_denial_reason adr\nJOIN denial_reason d ON d.denial_reason = adr.denial_reason\nGROUP BY d.denial_reason_name\nORDER BY applications DESC LIMIT 1;\n",
+      "sql": "SELECT d.denial_reason_name, COUNT(*) AS applications FROM application_denial_reason adr JOIN denial_reason d ON d.denial_reason = adr.denial_reason GROUP BY d.denial_reason_name ORDER BY applications DESC LIMIT 1;",
+      "extract_error": null,
+      "seconds": 22.4,
+      "prompt_tokens": 2678,
+      "result": {
+        "ok": true,
+        "columns": [
+          "denial_reason_name",
+          "applications"
+        ],
+        "rows": [
+          [
+            "Debt-to-income ratio",
+            11821
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "denied",
+      "question": "How many applications were denied by the financial institution?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE action_taken = 3;",
+      "expect": {
+        "number": 49214
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a WHERE a.action_taken = 3;\n",
+      "sql": "SELECT COUNT(*) FROM application a WHERE a.action_taken = 3;",
+      "extract_error": null,
+      "seconds": 6.8,
+      "prompt_tokens": 2679,
+      "result": {
+        "ok": true,
+        "columns": [
+          "count"
+        ],
+        "rows": [
+          [
+            49214
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "county",
+      "question": "Which county has the most applications?",
+      "reference_sql": "SELECT c.county_name, COUNT(*) FROM application a JOIN location l ON l.location_id = a.location_id JOIN county c ON c.state_code = l.state_code AND c.county_code = l.county_code GROUP BY c.county_name ORDER BY COUNT(*) DESC LIMIT 1;",
+      "expect": {
+        "text": "Bergen County"
+      },
+      "llm_output": "SELECT c.county_name, COUNT(*) AS application_count FROM application a JOIN location l ON l.location_id = a.location_id JOIN county c ON c.state_code = l.state_code AND c.county_code = l.county_code GROUP BY c.county_name ORDER BY application_count DESC LIMIT 1;\n",
+      "sql": "SELECT c.county_name, COUNT(*) AS application_count FROM application a JOIN location l ON l.location_id = a.location_id JOIN county c ON c.state_code = l.state_code AND c.county_code = l.county_code GROUP BY c.county_name ORDER BY application_count DESC LIMIT 1;",
+      "extract_error": null,
+      "seconds": 26.6,
+      "prompt_tokens": 2676,
+      "result": {
+        "ok": true,
+        "columns": [
+          "county_name",
+          "application_count"
+        ],
+        "rows": [
+          [
+            "Bergen County",
+            32248
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "refi",
+      "question": "How many applications were for refinancing?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE loan_purpose = 3;",
+      "expect": {
+        "number": 139078
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a WHERE a.loan_purpose = 3;\n",
+      "sql": "SELECT COUNT(*) FROM application a WHERE a.loan_purpose = 3;",
+      "extract_error": null,
+      "seconds": 7.3,
+      "prompt_tokens": 2676,
+      "result": {
+        "ok": true,
+        "columns": [
+          "count"
+        ],
+        "rows": [
+          [
+            139078
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "fha",
+      "question": "What is the average loan amount for FHA-insured loans?",
+      "reference_sql": "SELECT ROUND(AVG(loan_amount_000s), 2) FROM application WHERE loan_type = 2;",
+      "expect": {
+        "number": 243.65,
+        "tolerance": 0.01
+      },
+      "llm_output": "SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_fha_loan_000s FROM application a WHERE a.loan_type = 2;\n",
+      "sql": "SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_fha_loan_000s FROM application a WHERE a.loan_type = 2;",
+      "extract_error": null,
+      "seconds": 15.5,
+      "prompt_tokens": 2681,
+      "result": {
+        "ok": true,
+        "columns": [
+          "avg_fha_loan_000s"
+        ],
+        "rows": [
+          [
+            243.65
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "female",
+      "question": "How many applicants are female?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE applicant_sex = 2;",
+      "expect": {
+        "number": 88943
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a WHERE a.applicant_sex = 2;\n",
+      "sql": "SELECT COUNT(*) FROM application a WHERE a.applicant_sex = 2;",
+      "extract_error": null,
+      "seconds": 7.7,
+      "prompt_tokens": 2675,
+      "result": {
+        "ok": true,
+        "columns": [
+          "count"
+        ],
+        "rows": [
+          [
+            88943
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "agency",
+      "question": "How many applications did each agency receive?",
+      "reference_sql": "SELECT ag.agency_abbr, COUNT(*) FROM application a JOIN agency ag ON ag.agency_code = a.agency_code GROUP BY ag.agency_abbr ORDER BY COUNT(*) DESC;",
+      "expect": {
+        "number": 196440
+      },
+      "llm_output": "SELECT ag.agency_name, COUNT(*) AS application_count\nFROM application a\nJOIN agency ag ON a.agency_code = ag.agency_code\nGROUP BY ag.agency_name;\n",
+      "sql": "SELECT ag.agency_name, COUNT(*) AS application_count FROM application a JOIN agency ag ON a.agency_code = ag.agency_code GROUP BY ag.agency_name;",
+      "extract_error": null,
+      "seconds": 14.5,
+      "prompt_tokens": 2677,
+      "result": {
+        "ok": true,
+        "columns": [
+          "agency_name",
+          "application_count"
+        ],
+        "rows": [
+          [
+            "Consumer Financial Protection Bureau",
+            113439
+          ],
+          [
+            "Department of Housing and Urban Development",
+            196440
+          ],
+          [
+            "Federal Deposit Insurance Corporation",
+            19080
+          ],
+          [
+            "Federal Reserve System",
+            2498
+          ],
+          [
+            "National Credit Union Administration",
+            10595
+          ],
+          [
+            "Office of the Comptroller of the Currency",
+            7511
+          ]
+        ],
+        "row_count": 6,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "byloantype",
+      "question": "What is the average loan amount for each loan type?",
+      "reference_sql": "SELECT lt.loan_type_name, ROUND(AVG(a.loan_amount_000s), 2) FROM application a JOIN loan_type lt ON lt.loan_type = a.loan_type GROUP BY lt.loan_type_name ORDER BY 2 DESC;",
+      "expect": {
+        "number": 321.07,
+        "tolerance": 0.01
+      },
+      "llm_output": "SELECT lt.loan_type_name, ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s\nFROM application a\nJOIN loan_type lt ON a.loan_type = lt.loan_type\nGROUP BY lt.loan_type_name\nORDER BY avg_loan_000s DESC;\n",
+      "sql": "SELECT lt.loan_type_name, ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s FROM application a JOIN loan_type lt ON a.loan_type = lt.loan_type GROUP BY lt.loan_type_name ORDER BY avg_loan_000s DESC;",
+      "extract_error": null,
+      "seconds": 27.7,
+      "prompt_tokens": 2680,
+      "result": {
+        "ok": true,
+        "columns": [
+          "loan_type_name",
+          "avg_loan_000s"
+        ],
+        "rows": [
+          [
+            "Conventional",
+            321.07
+          ],
+          [
+            "VA-guaranteed",
+            272.34
+          ],
+          [
+            "FHA-insured",
+            243.65
+          ],
+          [
+            "FSA/RHS-guaranteed",
+            173.7
+          ]
+        ],
+        "row_count": 4,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "originated",
+      "question": "How many loans were originated?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE action_taken = 1;",
+      "expect": {
+        "number": 169196
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a WHERE a.action_taken = 1;\n",
+      "sql": "SELECT COUNT(*) FROM application a WHERE a.action_taken = 1;",
+      "extract_error": null,
+      "seconds": 6.1,
+      "prompt_tokens": 2675,
+      "result": {
+        "ok": true,
+        "columns": [
+          "count"
+        ],
+        "rows": [
+          [
+            169196
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "purchase_avg",
+      "question": "What is the average loan amount for home purchase loans?",
+      "reference_sql": "SELECT ROUND(AVG(loan_amount_000s),2) FROM application WHERE loan_purpose = 1;",
+      "expect": {
+        "number": 324.52,
+        "tolerance": 0.01
+      },
+      "llm_output": "SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_home_purchase_loan FROM application a WHERE a.loan_purpose = 1;\n",
+      "sql": "SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_home_purchase_loan FROM application a WHERE a.loan_purpose = 1;",
+      "extract_error": null,
+      "seconds": 11.6,
+      "prompt_tokens": 2680,
+      "result": {
+        "ok": true,
+        "columns": [
+          "avg_home_purchase_loan"
+        ],
+        "rows": [
+          [
+            324.52
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "manufactured",
+      "question": "How many applications were for manufactured housing?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE property_type = 2;",
+      "expect": {
+        "number": 1331
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a JOIN property_type pt ON a.property_type = pt.property_type WHERE pt.property_type_name = 'Manufactured housing';\n",
+      "sql": "SELECT COUNT(*) FROM application a JOIN property_type pt ON a.property_type = pt.property_type WHERE pt.property_type_name = 'Manufactured housing';",
+      "extract_error": null,
+      "seconds": 12.3,
+      "prompt_tokens": 2677,
+      "result": {
+        "ok": true,
+        "columns": [
+          "count"
+        ],
+        "rows": [
+          [
+            1331
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "deny_pct",
+      "question": "What percentage of applications were denied?",
+      "reference_sql": "SELECT ROUND(100.0*COUNT(*) FILTER (WHERE action_taken=3)/COUNT(*),2) FROM application;",
+      "expect": {
+        "number": 14.08,
+        "tolerance": 0.01
+      },
+      "llm_output": "SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE a.action_taken = 3) / COUNT(*), 2) AS denial_percentage FROM application a;\n",
+      "sql": "SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE a.action_taken = 3) / COUNT(*), 2) AS denial_percentage FROM application a;",
+      "extract_error": null,
+      "seconds": 14.0,
+      "prompt_tokens": 2676,
+      "result": {
+        "ok": true,
+        "columns": [
+          "denial_percentage"
+        ],
+        "rows": [
+          [
+            14.08
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "hudson_income",
+      "question": "What is the average applicant income in Hudson County?",
+      "reference_sql": "SELECT ROUND(AVG(a.applicant_income_000s),2) FROM application a JOIN location l USING(location_id) JOIN county c ON c.state_code=l.state_code AND c.county_code=l.county_code WHERE c.county_name='Hudson County';",
+      "expect": {
+        "number": 164.56,
+        "tolerance": 0.01
+      },
+      "llm_output": "SELECT ROUND(AVG(a.applicant_income_000s), 2) AS avg_applicant_income FROM application a JOIN location l ON l.location_id = a.location_id WHERE l.county_code = 17;\n",
+      "sql": "SELECT ROUND(AVG(a.applicant_income_000s), 2) AS avg_applicant_income FROM application a JOIN location l ON l.location_id = a.location_id WHERE l.county_code = 17;",
+      "extract_error": null,
+      "seconds": 16.7,
+      "prompt_tokens": 2679,
+      "result": {
+        "ok": true,
+        "columns": [
+          "avg_applicant_income"
+        ],
+        "rows": [
+          [
+            164.56
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "asian",
+      "question": "How many applications have an Asian applicant?",
+      "reference_sql": "SELECT COUNT(DISTINCT sequence_number) FROM applicant_race WHERE race = 2;",
+      "expect": {
+        "number": 28093
+      },
+      "llm_output": "SELECT COUNT(*) FROM applicant_race ar WHERE ar.race = 2;\n",
+      "sql": "SELECT COUNT(*) FROM applicant_race ar WHERE ar.race = 2;",
+      "extract_error": null,
+      "seconds": 7.8,
+      "prompt_tokens": 2677,
+      "result": {
+        "ok": true,
+        "columns": [
+          "count"
+        ],
+        "rows": [
+          [
+            28093
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "fannie",
+      "question": "How many loans were sold to Fannie Mae?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE purchaser_type = 1;",
+      "expect": {
+        "number": 45049
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a JOIN purchaser_type pt ON a.purchaser_type = pt.purchaser_type WHERE pt.purchaser_type_name = 'Fannie Mae (FNMA)';\n",
+      "sql": "SELECT COUNT(*) FROM application a JOIN purchaser_type pt ON a.purchaser_type = pt.purchaser_type WHERE pt.purchaser_type_name = 'Fannie Mae (FNMA)';",
+      "extract_error": null,
+      "seconds": 14.7,
+      "prompt_tokens": 2679,
+      "result": {
+        "ok": true,
+        "columns": [
+          "count"
+        ],
+        "rows": [
+          [
+            45049
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "max_loan",
+      "question": "What is the largest loan amount?",
+      "reference_sql": "SELECT MAX(loan_amount_000s) FROM application;",
+      "expect": {
+        "number": 260000
+      },
+      "llm_output": "SELECT MAX(a.loan_amount_000s) AS largest_loan_amount FROM application a;\n",
+      "sql": "SELECT MAX(a.loan_amount_000s) AS largest_loan_amount FROM application a;",
+      "extract_error": null,
+      "seconds": 6.4,
+      "prompt_tokens": 2676,
+      "result": {
+        "ok": true,
+        "columns": [
+          "largest_loan_amount"
+        ],
+        "rows": [
+          [
+            260000
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "hispanic",
+      "question": "How many applicants are Hispanic or Latino?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE applicant_ethnicity = 1;",
+      "expect": {
+        "number": 32834
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a JOIN ethnicity e ON a.ethnicity = e.ethnicity WHERE e.ethnicity = 1;\n",
+      "sql": "SELECT COUNT(*) FROM application a JOIN ethnicity e ON a.ethnicity = e.ethnicity WHERE e.ethnicity = 1;",
+      "extract_error": null,
+      "seconds": 9.2,
+      "prompt_tokens": 2677,
+      "result": {
+        "ok": false,
+        "error": "HINT:  Perhaps you meant to reference the column \"e.ethnicity\"."
+      },
+      "correct": false
+    },
+    {
+      "id": "msa",
+      "question": "Which metropolitan area has the most applications?",
+      "reference_sql": "SELECT m.msamd_name, COUNT(*) FROM application a JOIN location l USING(location_id) JOIN msamd m ON m.msamd=l.msamd GROUP BY 1 ORDER BY 2 DESC LIMIT 1;",
+      "expect": {
+        "text": "New York, Jersey City, White Plains - NY, NJ"
+      },
+      "llm_output": "SELECT m.msamd_name, COUNT(*) AS application_count\nFROM application a\nJOIN location l ON a.location_id = l.location_id\nJOIN msamd m ON m.msamd = l.msamd\nGROUP BY m.msamd_name\nORDER BY application_count DESC\nLIMIT 1;\n",
+      "sql": "SELECT m.msamd_name, COUNT(*) AS application_count FROM application a JOIN location l ON a.location_id = l.location_id JOIN msamd m ON m.msamd = l.msamd GROUP BY m.msamd_name ORDER BY application_count DESC LIMIT 1;",
+      "extract_error": null,
+      "seconds": 24.0,
+      "prompt_tokens": 2677,
+      "result": {
+        "ok": true,
+        "columns": [
+          "msamd_name",
+          "application_count"
+        ],
+        "rows": [
+          [
+            "New York, Jersey City, White Plains - NY, NJ",
+            157660
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "total_orig",
+      "question": "What is the total loan amount of all originated loans?",
+      "reference_sql": "SELECT SUM(loan_amount_000s) FROM application WHERE action_taken = 1;",
+      "expect": {
+        "number": 54505967
+      },
+      "llm_output": "SELECT SUM(a.loan_amount_000s) AS total_loan_amount FROM application a WHERE a.action_taken = 1;\n",
+      "sql": "SELECT SUM(a.loan_amount_000s) AS total_loan_amount FROM application a WHERE a.action_taken = 1;",
+      "extract_error": null,
+      "seconds": 9.5,
+      "prompt_tokens": 2680,
+      "result": {
+        "ok": true,
+        "columns": [
+          "total_loan_amount"
+        ],
+        "rows": [
+          [
+            54505967
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "female_deny",
+      "question": "How many applications from female applicants were denied?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE applicant_sex = 2 AND action_taken = 3;",
+      "expect": {
+        "number": 15317
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a WHERE a.applicant_sex = 2 AND a.action_taken = 3;\n",
+      "sql": "SELECT COUNT(*) FROM application a WHERE a.applicant_sex = 2 AND a.action_taken = 3;",
+      "extract_error": null,
+      "seconds": 8.1,
+      "prompt_tokens": 2678,
+      "result": {
+        "ok": true,
+        "columns": [
+          "count"
+        ],
+        "rows": [
+          [
+            15317
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "total",
+      "question": "How many applications are there in total?",
+      "reference_sql": "SELECT COUNT(*) FROM application;",
+      "expect": {
+        "number": 349563
+      },
+      "llm_output": "SELECT COUNT(*) FROM application;\n",
+      "sql": "SELECT COUNT(*) FROM application;",
+      "extract_error": null,
+      "seconds": 2.5,
+      "prompt_tokens": 2677,
+      "result": {
+        "ok": true,
+        "columns": [
+          "count"
+        ],
+        "rows": [
+          [
+            349563
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "avg_loan",
+      "question": "What is the average loan amount?",
+      "reference_sql": "SELECT ROUND(AVG(loan_amount_000s),2) FROM application;",
+      "expect": {
+        "number": 299.93,
+        "tolerance": 0.01
+      },
+      "llm_output": "SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s FROM application a;\n",
+      "sql": "SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s FROM application a;",
+      "extract_error": null,
+      "seconds": 9.9,
+      "prompt_tokens": 2676,
+      "result": {
+        "ok": true,
+        "columns": [
+          "avg_loan_000s"
+        ],
+        "rows": [
+          [
+            299.93
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "purpose_max",
+      "question": "Which loan purpose has the highest average loan amount?",
+      "reference_sql": "SELECT lp.loan_purpose_name FROM application a JOIN loan_purpose lp USING(loan_purpose) GROUP BY 1 ORDER BY AVG(loan_amount_000s) DESC LIMIT 1;",
+      "expect": {
+        "text": "Home purchase"
+      },
+      "llm_output": "SELECT loan_purpose_name, ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s\nFROM application a\nJOIN loan_purpose lp ON a.loan_purpose = lp.loan_purpose_id\nGROUP BY loan_purpose_name\nORDER BY avg_loan_000s DESC\nLIMIT 1;\n",
+      "sql": "SELECT loan_purpose_name, ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s FROM application a JOIN loan_purpose lp ON a.loan_purpose = lp.loan_purpose_id GROUP BY loan_purpose_name ORDER BY avg_loan_000s DESC LIMIT 1;",
+      "extract_error": null,
+      "seconds": 28.6,
+      "prompt_tokens": 2679,
+      "result": {
+        "ok": false,
+        "error": "HINT:  Perhaps you meant to reference the column \"lp.loan_purpose\"."
+      },
+      "correct": false
+    },
+    {
+      "id": "denied_income",
+      "question": "What is the average applicant income for denied applications?",
+      "reference_sql": "SELECT ROUND(AVG(applicant_income_000s),2) FROM application WHERE action_taken=3;",
+      "expect": {
+        "number": 123.04,
+        "tolerance": 0.01
+      },
+      "llm_output": "SELECT ROUND(AVG(a.applicant_income_000s), 2) AS avg_applicant_income FROM application a JOIN application_denial_reason adr ON a.sequence_number = adr.sequence_number WHERE a.action_taken = 3;\n",
+      "sql": "SELECT ROUND(AVG(a.applicant_income_000s), 2) AS avg_applicant_income FROM application a JOIN application_denial_reason adr ON a.sequence_number = adr.sequence_number WHERE a.action_taken = 3;",
+      "extract_error": null,
+      "seconds": 15.7,
+      "prompt_tokens": 2679,
+      "result": {
+        "ok": true,
+        "columns": [
+          "avg_applicant_income"
+        ],
+        "rows": [
+          [
+            126.79
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": false
+    },
+    {
+      "id": "county_max_loan",
+      "question": "Which county has the highest average loan amount?",
+      "reference_sql": "SELECT c.county_name FROM application a JOIN location l USING(location_id) JOIN county c ON c.state_code=l.state_code AND c.county_code=l.county_code GROUP BY 1 ORDER BY AVG(a.loan_amount_000s) DESC LIMIT 1;",
+      "expect": {
+        "text": "Hudson County"
+      },
+      "llm_output": "SELECT c.county_name, ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s \nFROM application a\nJOIN location l ON l.location_id = a.location_id\nJOIN county c ON c.state_code = l.state_code AND c.county_code = l.county_code\nGROUP BY c.county_name\nORDER BY avg_loan_000s DESC\nLIMIT 1;\n",
+      "sql": "SELECT c.county_name, ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s FROM application a JOIN location l ON l.location_id = a.location_id JOIN county c ON c.state_code = l.state_code AND c.county_code = l.county_code GROUP BY c.county_name ORDER BY avg_loan_000s DESC LIMIT 1;",
+      "extract_error": null,
+      "seconds": 29.1,
+      "prompt_tokens": 2678,
+      "result": {
+        "ok": true,
+        "columns": [
+          "county_name",
+          "avg_loan_000s"
+        ],
+        "rows": [
+          [
+            "Hudson County",
+            475.77
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "essex_improve",
+      "question": "How many home improvement loans were there in Essex County?",
+      "reference_sql": "SELECT COUNT(*) FROM application a JOIN location l USING(location_id) WHERE l.county_code=13 AND a.loan_purpose=2;",
+      "expect": {
+        "number": 1621
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a JOIN location l ON l.location_id = a.location_id WHERE a.loan_purpose = 2 AND l.county_code = 13;\n",
+      "sql": "SELECT COUNT(*) FROM application a JOIN location l ON l.location_id = a.location_id WHERE a.loan_purpose = 2 AND l.county_code = 13;",
+      "extract_error": null,
+      "seconds": 11.9,
+      "prompt_tokens": 2680,
+      "result": {
+        "ok": true,
+        "columns": [
+          "count"
+        ],
+        "rows": [
+          [
+            1621
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "second_denial",
+      "question": "What is the second most common denial reason?",
+      "reference_sql": "SELECT d.denial_reason_name FROM application_denial_reason x JOIN denial_reason d USING(denial_reason) GROUP BY 1 ORDER BY COUNT(*) DESC OFFSET 1 LIMIT 1;",
+      "expect": {
+        "text": "Credit history"
+      },
+      "llm_output": "SELECT d.denial_reason_name, COUNT(*) AS applications\nFROM application_denial_reason adr\nJOIN denial_reason d ON d.denial_reason = adr.denial_reason\nGROUP BY d.denial_reason_name\nORDER BY COUNT(*) DESC\nLIMIT 1 OFFSET 1;\n",
+      "sql": "SELECT d.denial_reason_name, COUNT(*) AS applications FROM application_denial_reason adr JOIN denial_reason d ON d.denial_reason = adr.denial_reason GROUP BY d.denial_reason_name ORDER BY COUNT(*) DESC LIMIT 1 OFFSET 1;",
+      "extract_error": null,
+      "seconds": 18.0,
+      "prompt_tokens": 2678,
+      "result": {
+        "ok": true,
+        "columns": [
+          "denial_reason_name",
+          "applications"
+        ],
+        "rows": [
+          [
+            "Credit history",
+            10696
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "income_200",
+      "question": "How many applicants have an income greater than 200 thousand dollars?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE applicant_income_000s > 200;",
+      "expect": {
+        "number": 45495
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a WHERE applicant_income_000s > 200;\n",
+      "sql": "SELECT COUNT(*) FROM application a WHERE applicant_income_000s > 200;",
+      "extract_error": null,
+      "seconds": 6.3,
+      "prompt_tokens": 2682,
+      "result": {
+        "ok": true,
+        "columns": [
+          "count"
+        ],
+        "rows": [
+          [
+            45495
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "male_pct",
+      "question": "What percentage of applicants are male?",
+      "reference_sql": "SELECT ROUND(100.0*COUNT(*) FILTER (WHERE applicant_sex=1)/COUNT(*),2) FROM application;",
+      "expect": {
+        "number": 56.01,
+        "tolerance": 0.01
+      },
+      "llm_output": "SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE a.applicant_sex = 1) / COUNT(*), 2) AS pct_male_applicants FROM application;\n",
+      "sql": "SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE a.applicant_sex = 1) / COUNT(*), 2) AS pct_male_applicants FROM application;",
+      "extract_error": null,
+      "seconds": 15.1,
+      "prompt_tokens": 2676,
+      "result": {
+        "ok": false,
+        "error": "                                                             ^"
+      },
+      "correct": false
+    },
+    {
+      "id": "fha_denied",
+      "question": "How many FHA loans were denied?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE loan_type=2 AND action_taken=3;",
+      "expect": {
+        "number": 9418
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a JOIN loan_type lt ON a.loan_type = lt.loan_type WHERE lt.loan_type_name = 'FHA-insured' AND a.action_taken = 3;\n",
+      "sql": "SELECT COUNT(*) FROM application a JOIN loan_type lt ON a.loan_type = lt.loan_type WHERE lt.loan_type_name = 'FHA-insured' AND a.action_taken = 3;",
+      "extract_error": null,
+      "seconds": 17.5,
+      "prompt_tokens": 2676,
+      "result": {
+        "ok": true,
+        "columns": [
+          "count"
+        ],
+        "rows": [
+          [
+            9418
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "multifamily",
+      "question": "How many applications were for multifamily dwellings?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE property_type=3;",
+      "expect": {
+        "number": 1540
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a JOIN property_type pt ON a.property_type = pt.property_type WHERE pt.property_type_name = 'Multifamily dwelling';\n",
+      "sql": "SELECT COUNT(*) FROM application a JOIN property_type pt ON a.property_type = pt.property_type WHERE pt.property_type_name = 'Multifamily dwelling';",
+      "extract_error": null,
+      "seconds": 10.4,
+      "prompt_tokens": 2679,
+      "result": {
+        "ok": true,
+        "columns": [
+          "count"
+        ],
+        "rows": [
+          [
+            1540
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "loan_by_race",
+      "question": "What is the average loan amount for White applicants?",
+      "reference_sql": "SELECT ROUND(AVG(a.loan_amount_000s),2) FROM application a WHERE a.sequence_number IN (SELECT sequence_number FROM applicant_race WHERE race=5);",
+      "expect": {
+        "number": 276.14,
+        "tolerance": 0.01
+      },
+      "llm_output": "SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s FROM application a JOIN applicant_race ar ON a.applicant_ethnicity = ar.ethnicity WHERE ar.race = 5;\n",
+      "sql": "SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s FROM application a JOIN applicant_race ar ON a.applicant_ethnicity = ar.ethnicity WHERE ar.race = 5;",
+      "extract_error": null,
+      "seconds": 19.3,
+      "prompt_tokens": 2679,
+      "result": {
+        "ok": false,
+        "error": "                                                             ^"
+      },
+      "correct": false
+    },
+    {
+      "id": "min_income",
+      "question": "What is the lowest applicant income?",
+      "reference_sql": "SELECT MIN(applicant_income_000s) FROM application;",
+      "expect": {
+        "number": 1
+      },
+      "llm_output": "SELECT MIN(a.applicant_income_000s) FROM application a;\n",
+      "sql": "SELECT MIN(a.applicant_income_000s) FROM application a;",
+      "extract_error": null,
+      "seconds": 5.1,
+      "prompt_tokens": 2676,
+      "result": {
+        "ok": true,
+        "columns": [
+          "min"
+        ],
+        "rows": [
+          [
+            1
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "most_purpose",
+      "question": "What is the most common loan purpose?",
+      "reference_sql": "SELECT lp.loan_purpose_name FROM application a JOIN loan_purpose lp USING(loan_purpose) GROUP BY 1 ORDER BY COUNT(*) DESC LIMIT 1;",
+      "expect": {
+        "text": "Home purchase"
+      },
+      "llm_output": "SELECT l.loan_purpose_name, COUNT(*) AS applications\nFROM application a JOIN loan_type l ON a.loan_type = l.loan_type\nGROUP BY l.loan_purpose_name\nORDER BY applications DESC LIMIT 1;\n",
+      "sql": "SELECT l.loan_purpose_name, COUNT(*) AS applications FROM application a JOIN loan_type l ON a.loan_type = l.loan_type GROUP BY l.loan_purpose_name ORDER BY applications DESC LIMIT 1;",
+      "extract_error": null,
+      "seconds": 15.4,
+      "prompt_tokens": 2677,
+      "result": {
+        "ok": false,
+        "error": "                                ^"
+      },
+      "correct": false
+    },
+    {
+      "id": "agency_deny_rate",
+      "question": "Which agency has the highest denial rate?",
+      "reference_sql": "SELECT ag.agency_abbr FROM application a JOIN agency ag USING(agency_code) GROUP BY 1 ORDER BY AVG((action_taken=3)::int) DESC LIMIT 1;",
+      "expect": {
+        "text": "NCUA"
+      },
+      "llm_output": "SELECT a.agency_name, ROUND(100.0 * COUNT(*) FILTER (WHERE a.action_taken = 3) / COUNT(*), 2) AS denial_rate\nFROM application a\nJOIN agency ag ON a.agency_code = ag.agency_code\nGROUP BY a.agency_name\nORDER BY denial_rate DESC\nLIMIT 1;\n",
+      "sql": "SELECT a.agency_name, ROUND(100.0 * COUNT(*) FILTER (WHERE a.action_taken = 3) / COUNT(*), 2) AS denial_rate FROM application a JOIN agency ag ON a.agency_code = ag.agency_code GROUP BY a.agency_name ORDER BY denial_rate DESC LIMIT 1;",
+      "extract_error": null,
+      "seconds": 28.2,
+      "prompt_tokens": 2677,
+      "result": {
+        "ok": false,
+        "error": "HINT:  Perhaps you meant to reference the column \"ag.agency_name\"."
+      },
+      "correct": false
+    }
+  ],
+  "passed": 30,
+  "total": 37
+}

@@ -1,0 +1,55 @@
+Loading /home/claude/p3/models/Phi-4-mini-instruct-Q4_K_M.gguf
+
+[originated] PASS  (1 tries, 73.0 s)
+  SQL: SELECT COUNT(*) FROM application a WHERE a.action_taken = 1;
+  A: 169,196 loans were originated in 2017 New Jersey.
+
+[purchase_avg] PASS  (1 tries, 87.7 s)
+  SQL: SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_home_purchase_loan FROM application a WHERE a.loan_purpose = 1;
+  A: The average loan amount for home purchase loans in 2017 New Jersey was $324,520.
+
+[manufactured] PASS  (1 tries, 87.4 s)
+  SQL: SELECT COUNT(*) FROM application a JOIN property_type pt ON a.property_type = pt.property_type WHERE pt.property_type_name = 'Manufactured housing';
+  A: There were 1,331 applications for manufactured housing in New Jersey in 2017.
+
+[deny_pct] PASS  (1 tries, 83.0 s)
+  SQL: SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE a.action_taken = 3) / COUNT(*), 2) AS pct_denied FROM application a;
+  A: 14.08% of the applications were denied.
+
+[hudson_income] PASS  (1 tries, 90.6 s)
+  SQL: SELECT ROUND(AVG(a.applicant_income_000s), 2) AS avg_applicant_income FROM application a JOIN location l ON l.location_id = a.location_id WHERE l.county_code = 17;
+  A: The average applicant income in Hudson County is $164,560.
+
+[asian] PASS  (1 tries, 77.1 s)
+  SQL: SELECT COUNT(*) FROM applicant_race ar WHERE ar.race = 2;
+  A: There were 28,093 applications with an Asian applicant.
+
+[fannie] PASS  (1 tries, 85.8 s)
+  SQL: SELECT COUNT(*) FROM application a JOIN purchaser_type pt ON a.purchaser_type = pt.purchaser_type WHERE pt.purchaser_type_name = 'Fannie Mae (FNMA)';
+  A: There were 45,049 loans sold to Fannie Mae.
+
+[max_loan] PASS  (1 tries, 81.8 s)
+  SQL: SELECT MAX(a.loan_amount_000s) AS largest_loan_amount FROM application a;
+  A: The largest loan amount recorded in the 2017 New Jersey HMDA data is $260,000.
+
+[hispanic] FAIL  (3 tries, 103.0 s)
+  SQL: None
+  A: Could not get a working SQL query after 3 tries. Last error: column a.ethnicity does not exist
+LINE 1: ...T COUNT(*) FROM application a JOIN ethnicity e ON a.ethnicit...
+                                                             ^
+HINT:  Perhaps you meant to reference the column "e.ethnicity".
+
+[msa] PASS  (1 tries, 41.1 s)
+  SQL: SELECT m.msamd_name, COUNT(*) AS applications_count FROM application a JOIN location l ON a.location_id = l.location_id JOIN msamd m ON m.msamd = l.msamd GROUP BY m.msamd_name ORDER BY applications_count DESC LIMIT 1;
+  A: The metropolitan area with the most applications is New York, Jersey City, White Plains - NY, NJ with 157,660 applications.
+
+[total_orig] PASS  (1 tries, 87.3 s)
+  SQL: SELECT SUM(a.loan_amount_000s) AS total_loan_amount FROM application a WHERE a.action_taken = 1;
+  A: The total loan amount of all originated loans in 2017 New Jersey is $54,505,967.
+
+[female_deny] PASS  (1 tries, 82.3 s)
+  SQL: SELECT COUNT(*) FROM application a WHERE a.applicant_sex = 2 AND a.action_taken = 3;
+  A: There were 15,317 applications from female applicants that were denied.
+
+11 / 12 correct
+wrote results/holdout_full_final.json

@@ -1,0 +1,139 @@
+{
+  "model": "Phi-4-mini-instruct-Q4_K_M.gguf",
+  "n_ctx": 4096,
+  "items": [
+    {
+      "id": "hint1",
+      "question": "How many mortgages have a loan value greater than the applicant income?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE loan_amount_000s > applicant_income_000s;",
+      "expect": {
+        "number": 260878
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a WHERE a.loan_amount_000s > a.applicant_income_000s;\n",
+      "sql": "SELECT COUNT(*) FROM application a WHERE a.loan_amount_000s > a.applicant_income_000s;",
+      "extract_error": null,
+      "seconds": 69.5,
+      "prompt_tokens": 2670
+    },
+    {
+      "id": "hint2",
+      "question": "What is the average income of owner occupied applications?",
+      "reference_sql": "SELECT ROUND(AVG(a.applicant_income_000s), 2) FROM application a JOIN owner_occupancy o ON o.owner_occupancy = a.owner_occupancy WHERE o.owner_occupancy_name = 'Owner-occupied as a principal dwelling';",
+      "expect": {
+        "number": 159.58,
+        "tolerance": 0.01
+      },
+      "llm_output": "SELECT ROUND(AVG(a.applicant_income_000s), 2) AS avg_income FROM application a WHERE a.owner_occupancy = 1;\n",
+      "sql": "SELECT ROUND(AVG(a.applicant_income_000s), 2) AS avg_income FROM application a WHERE a.owner_occupancy = 1;",
+      "extract_error": null,
+      "seconds": 12.8,
+      "prompt_tokens": 2667
+    },
+    {
+      "id": "hint3",
+      "question": "What is the most common loan denial reason?",
+      "reference_sql": "SELECT d.denial_reason_name, COUNT(*) FROM application_denial_reason ad JOIN denial_reason d ON d.denial_reason = ad.denial_reason GROUP BY d.denial_reason_name ORDER BY COUNT(*) DESC LIMIT 1;",
+      "expect": {
+        "text": "Debt-to-income ratio"
+      },
+      "llm_output": "SELECT d.denial_reason_name, COUNT(*) AS applications\nFROM application_denial_reason adr\nJOIN denial_reason d ON d.denial_reason = adr.denial_reason\nGROUP BY d.denial_reason_name\nORDER BY applications DESC LIMIT 1;\n",
+      "sql": "SELECT d.denial_reason_name, COUNT(*) AS applications FROM application_denial_reason adr JOIN denial_reason d ON d.denial_reason = adr.denial_reason GROUP BY d.denial_reason_name ORDER BY applications DESC LIMIT 1;",
+      "extract_error": null,
+      "seconds": 17.7,
+      "prompt_tokens": 2666
+    },
+    {
+      "id": "denied",
+      "question": "How many applications were denied by the financial institution?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE action_taken = 3;",
+      "expect": {
+        "number": 49214
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a JOIN application_denial_reason adr ON a.sequence_number = adr.sequence_number WHERE a.action_taken = 3;\n",
+      "sql": "SELECT COUNT(*) FROM application a JOIN application_denial_reason adr ON a.sequence_number = adr.sequence_number WHERE a.action_taken = 3;",
+      "extract_error": null,
+      "seconds": 11.0,
+      "prompt_tokens": 2667
+    },
+    {
+      "id": "county",
+      "question": "Which county has the most applications?",
+      "reference_sql": "SELECT c.county_name, COUNT(*) FROM application a JOIN location l ON l.location_id = a.location_id JOIN county c ON c.state_code = l.state_code AND c.county_code = l.county_code GROUP BY c.county_name ORDER BY COUNT(*) DESC LIMIT 1;",
+      "expect": {
+        "text": "Bergen County"
+      },
+      "llm_output": "SELECT l.county_name, COUNT(*) AS application_count FROM application a JOIN location l ON l.location_id = a.location_id GROUP BY l.county_name ORDER BY application_count DESC LIMIT 1;\n",
+      "sql": "SELECT l.county_name, COUNT(*) AS application_count FROM application a JOIN location l ON l.location_id = a.location_id GROUP BY l.county_name ORDER BY application_count DESC LIMIT 1;",
+      "extract_error": null,
+      "seconds": 15.8,
+      "prompt_tokens": 2664
+    },
+    {
+      "id": "refi",
+      "question": "How many applications were for refinancing?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE loan_purpose = 3;",
+      "expect": {
+        "number": 139078
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a WHERE a.loan_purpose = 3;\n",
+      "sql": "SELECT COUNT(*) FROM application a WHERE a.loan_purpose = 3;",
+      "extract_error": null,
+      "seconds": 6.2,
+      "prompt_tokens": 2664
+    },
+    {
+      "id": "fha",
+      "question": "What is the average loan amount for FHA-insured loans?",
+      "reference_sql": "SELECT ROUND(AVG(loan_amount_000s), 2) FROM application WHERE loan_type = 2;",
+      "expect": {
+        "number": 243.65,
+        "tolerance": 0.01
+      },
+      "llm_output": "SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_fha_loan_000s FROM application a WHERE a.loan_type = 2;\n",
+      "sql": "SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_fha_loan_000s FROM application a WHERE a.loan_type = 2;",
+      "extract_error": null,
+      "seconds": 13.4,
+      "prompt_tokens": 2669
+    },
+    {
+      "id": "female",
+      "question": "How many applicants are female?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE applicant_sex = 2;",
+      "expect": {
+        "number": 88943
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a WHERE a.applicant_sex = 2;\n",
+      "sql": "SELECT COUNT(*) FROM application a WHERE a.applicant_sex = 2;",
+      "extract_error": null,
+      "seconds": 6.1,
+      "prompt_tokens": 2663
+    },
+    {
+      "id": "agency",
+      "question": "How many applications did each agency receive?",
+      "reference_sql": "SELECT ag.agency_abbr, COUNT(*) FROM application a JOIN agency ag ON ag.agency_code = a.agency_code GROUP BY ag.agency_abbr ORDER BY COUNT(*) DESC;",
+      "expect": {
+        "number": 196440
+      },
+      "llm_output": "SELECT ag.agency_name, COUNT(*) AS application_count\nFROM application a\nJOIN agency ag ON a.agency_code = ag.agency_code\nGROUP BY ag.agency_name;\n",
+      "sql": "SELECT ag.agency_name, COUNT(*) AS application_count FROM application a JOIN agency ag ON a.agency_code = ag.agency_code GROUP BY ag.agency_name;",
+      "extract_error": null,
+      "seconds": 13.4,
+      "prompt_tokens": 2665
+    },
+    {
+      "id": "byloantype",
+      "question": "What is the average loan amount for each loan type?",
+      "reference_sql": "SELECT lt.loan_type_name, ROUND(AVG(a.loan_amount_000s), 2) FROM application a JOIN loan_type lt ON lt.loan_type = a.loan_type GROUP BY lt.loan_type_name ORDER BY 2 DESC;",
+      "expect": {
+        "number": 321.07,
+        "tolerance": 0.01
+      },
+      "llm_output": "SELECT lt.loan_type_name, ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s\nFROM application a\nJOIN loan_type lt ON a.loan_type = lt.loan_type\nGROUP BY lt.loan_type_name\nORDER BY avg_loan_000s DESC;\n",
+      "sql": "SELECT lt.loan_type_name, ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s FROM application a JOIN loan_type lt ON a.loan_type = lt.loan_type GROUP BY lt.loan_type_name ORDER BY avg_loan_000s DESC;",
+      "extract_error": null,
+      "seconds": 24.8,
+      "prompt_tokens": 2668
+    }
+  ]
+}

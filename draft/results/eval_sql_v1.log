@@ -1,0 +1,12 @@
+Loading /home/claude/p3/models/Phi-4-mini-instruct-Q4_K_M.gguf
+[hint1] 29.6s  SELECT COUNT(*) FROM application a WHERE a.loan_amount_000s > a.applicant_income_000s;
+[hint2] 21.6s  SELECT ROUND(AVG(a.applicant_income_000s), 2) AS avg_owner_occupied_income FROM application a JOIN owner_occupancy o ON a.owner_occupancy = o.owner_occupancy WHERE o.owner_occupancy_name = 'Owner-occupied as a principal dwelling';
+[hint3] 16.3s  SELECT d.denial_reason_name, COUNT(*) AS applications FROM application_denial_reason ard JOIN denial_reason d ON d.denial_reason = ard.denial_reason GROUP BY d.denial_reason_name ORDER BY applications DESC LIMIT 1;
+[denied] 11.3s  SELECT COUNT(*) FROM application a JOIN action_taken t ON t.action_taken = a.action_taken WHERE t.action_taken_name = 'Application denied by financial institution';
+[county] 20.2s  SELECT c.county_name, COUNT(*) AS application_count FROM location l JOIN county c ON l.state_code = c.state_code AND l.county_code = c.county_code JOIN application a ON l.location_id = a.location_id GROUP BY c.county_name ORDER BY application_count DESC LIMIT 1;
+[refi] 10.2s  SELECT COUNT(*) FROM application a JOIN loan_purpose lp ON lp.loan_purpose = a.loan_purpose WHERE lp.loan_purpose_name = 'Refinancing';
+[fha] 15.2s  SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_fha_loan_000s FROM application a JOIN loan_type lt ON lt.loan_type = a.loan_type WHERE lt.loan_type_name = 'FHA-insured';
+[female]  9.2s  SELECT COUNT(*) FROM application a JOIN sex s ON s.sex = a.applicant_sex WHERE s.sex_name = 'Female';
+[agency] 12.4s  SELECT ag.agency_name, COUNT(*) AS applications_count FROM application a JOIN agency ag ON a.agency_code = ag.agency_code GROUP BY ag.agency_name;
+[byloantype] 20.7s  SELECT lt.loan_type_name, ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s FROM application a JOIN loan_type lt ON lt.loan_type = a.loan_type GROUP BY lt.loan_type_name ORDER BY avg_loan_000s DESC;
+wrote results/eval_sql_v1.json

@@ -1,0 +1,27 @@
+[originated] 67.3s  SELECT COUNT(*) FROM application a WHERE a.action_taken = 1;
+[purchase_avg] 13.5s  SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_home_purchase_loan FROM application a WHERE a.loan_purpose = 1;
+[manufactured] 12.5s  SELECT COUNT(*) FROM application a JOIN property_type pt ON a.property_type = pt.property_type WHERE pt.property_type_name = 'Manufactured housing';
+[deny_pct] 13.7s  SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE a.action_taken = 3) / COUNT(*), 2) AS pct_denied FROM application;
+[hudson_income] 17.7s  SELECT ROUND(AVG(a.applicant_income_000s), 2) AS avg_applicant_income FROM application a JOIN location l ON l.location_id = a.location_id WHERE l.county_code = 17;
+[asian]  7.1s  SELECT COUNT(*) FROM applicant_race ar WHERE ar.race = 2;
+[fannie] 15.6s  SELECT COUNT(*) FROM application a JOIN purchaser_type pt ON a.purchaser_type = pt.purchaser_type WHERE pt.purchaser_type_name = 'Fannie Mae (FNMA)';
+[max_loan]  8.0s  SELECT MAX(a.loan_amount_000s) AS largest_loan_amount FROM application a;
+[hispanic] 10.9s  SELECT COUNT(*) FROM application a JOIN ethnicity e ON a.ethnicity = e.ethnicity WHERE e.ethnicity = 1;
+[msa] 24.0s  SELECT m.msamd_name, COUNT(*) AS application_count FROM application a JOIN location l ON a.location_id = l.location_id JOIN msamd m ON m.msamd = l.msamd GROUP BY m.msamd_name ORDER BY application_count DESC LIMIT 1;
+[total_orig] 11.0s  SELECT SUM(a.loan_amount_000s) AS total_originated_loans FROM application a WHERE a.action_taken = 1;
+[female_deny] 14.5s  SELECT COUNT(*) FROM application a JOIN applicant_sex s ON a.applicant_sex = s.sex WHERE s.sex = 2 AND a.action_taken = 3;
+originated PASS  [[169196]]
+purchase_avg PASS  [[324.52]]
+manufactured PASS  [[1331]]
+deny_pct   FAIL                                                               ^
+hudson_income PASS  [[164.56]]
+asian      PASS  [[28093]]
+fannie     PASS  [[45049]]
+max_loan   PASS  [[260000]]
+hispanic   FAIL  HINT:  Perhaps you meant to reference the column "e.ethnicity".
+msa        PASS  [['New York, Jersey City, White Plains - NY, NJ', 157660]]
+total_orig PASS  [[54505967]]
+female_deny FAIL                                                               ^
+
+9 / 12 correct
+wrote results/holdout_scored_v6.json

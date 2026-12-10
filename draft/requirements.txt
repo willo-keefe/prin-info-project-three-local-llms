@@ -1,0 +1,6 @@
+# Local laptop (database_llm.py)
+llama-cpp-python>=0.3.0   # runs the local LLM (Metal GPU on Apple Silicon)
+paramiko>=3.4             # SSH tunnel to iLab
+flask>=3.0                # web frontend (extra credit)
+
+# iLab (ilab_script.py) needs only:  python3 -m pip install --user psycopg2-binary

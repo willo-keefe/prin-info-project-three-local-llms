@@ -1,0 +1,160 @@
+{
+  "items": [
+    {
+      "id": "purchase_avg",
+      "question": "What is the average loan amount for home purchase loans?",
+      "sql": "SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_home_purchase_loan FROM application a WHERE a.loan_purpose = 1;",
+      "result": {
+        "ok": true,
+        "query": "SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_home_purchase_loan FROM application a WHERE a.loan_purpose = 1",
+        "columns": [
+          "avg_home_purchase_loan"
+        ],
+        "rows": [
+          [
+            324.52
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "answer": "The average loan amount for home purchase loans in 2017 New Jersey was $324,520."
+    },
+    {
+      "id": "max_loan",
+      "question": "What is the largest loan amount?",
+      "sql": "SELECT MAX(a.loan_amount_000s) AS largest_loan_amount FROM application a;",
+      "result": {
+        "ok": true,
+        "query": "SELECT MAX(a.loan_amount_000s) AS largest_loan_amount FROM application a",
+        "columns": [
+          "largest_loan_amount"
+        ],
+        "rows": [
+          [
+            260000
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "answer": "The largest loan amount in the 2017 New Jersey mortgage applications is $260,000,000."
+    },
+    {
+      "id": "total_orig",
+      "question": "What is the total loan amount of all originated loans?",
+      "sql": "SELECT SUM(a.loan_amount_000s) AS total_loan_amount FROM application a WHERE a.action_taken = 1;",
+      "result": {
+        "ok": true,
+        "query": "SELECT SUM(a.loan_amount_000s) AS total_loan_amount FROM application a WHERE a.action_taken = 1",
+        "columns": [
+          "total_loan_amount"
+        ],
+        "rows": [
+          [
+            54505967
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "answer": "The total loan amount of all originated loans in 2017 New Jersey is $54,505,967."
+    },
+    {
+      "id": "hint1",
+      "question": "How many mortgages have a loan value greater than the applicant income?",
+      "sql": "SELECT COUNT(*) FROM application a WHERE a.loan_amount_000s > a.applicant_income_000s;",
+      "result": {
+        "ok": true,
+        "query": "SELECT COUNT(*) FROM application a WHERE a.loan_amount_000s > a.applicant_income_000s",
+        "columns": [
+          "count"
+        ],
+        "rows": [
+          [
+            260878
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "answer": "There were 260,878 mortgages with a loan value greater than the applicant income."
+    },
+    {
+      "id": "hint2",
+      "question": "What is the average income of owner occupied applications?",
+      "sql": "SELECT ROUND(AVG(a.applicant_income_000s), 2) AS avg_income FROM application a WHERE a.owner_occupancy = 1;",
+      "result": {
+        "ok": true,
+        "query": "SELECT ROUND(AVG(a.applicant_income_000s), 2) AS avg_income FROM application a WHERE a.owner_occupancy = 1",
+        "columns": [
+          "avg_income"
+        ],
+        "rows": [
+          [
+            159.58
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "answer": "The average income for owner-occupied applications in 2017 New Jersey was $159,580."
+    },
+    {
+      "id": "hint3",
+      "question": "What is the most common loan denial reason?",
+      "sql": "SELECT d.denial_reason_name, COUNT(*) AS applications FROM application_denial_reason adr JOIN denial_reason d ON d.denial_reason = adr.denial_reason GROUP BY d.denial_reason_name ORDER BY applications DESC LIMIT 1;",
+      "result": {
+        "ok": true,
+        "query": "SELECT d.denial_reason_name, COUNT(*) AS applications FROM application_denial_reason adr JOIN denial_reason d ON d.denial_reason = adr.denial_reason GROUP BY d.denial_reason_name ORDER BY applications DESC LIMIT 1",
+        "columns": [
+          "denial_reason_name",
+          "applications"
+        ],
+        "rows": [
+          [
+            "Debt-to-income ratio",
+            11821
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "answer": "The most common loan denial reason in 2017 New Jersey mortgage applications was due to a high debt-to-income ratio, with 11,821 denials recorded."
+    },
+    {
+      "id": "byloantype",
+      "question": "What is the average loan amount for each loan type?",
+      "sql": "SELECT lt.loan_type_name, ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s FROM application a JOIN loan_type lt ON a.loan_type = lt.loan_type GROUP BY lt.loan_type_name ORDER BY avg_loan_000s DESC;",
+      "result": {
+        "ok": true,
+        "query": "SELECT lt.loan_type_name, ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s FROM application a JOIN loan_type lt ON a.loan_type = lt.loan_type GROUP BY lt.loan_type_name ORDER BY avg_loan_000s DESC",
+        "columns": [
+          "loan_type_name",
+          "avg_loan_000s"
+        ],
+        "rows": [
+          [
+            "Conventional",
+            321.07
+          ],
+          [
+            "VA-guaranteed",
+            272.34
+          ],
+          [
+            "FHA-insured",
+            243.65
+          ],
+          [
+            "FSA/RHS-guaranteed",
+            173.7
+          ]
+        ],
+        "row_count": 4,
+        "truncated": false
+      },
+      "answer": "The average loan amount for each type is as follows: Conventional loans have an average of $321,070; VA-guaranteed loans are at $272,340 on average; FHA-insured loans come in with a mean value of $243,650; and FSA/RHS-guaranteed loans average out to $173,700."
+    }
+  ]
+}

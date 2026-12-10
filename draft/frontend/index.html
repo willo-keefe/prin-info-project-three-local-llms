@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HMDA Question Explorer</title>
+<style>
+  :root {
+    --bg: #0f1419; --panel: #171e26; --panel2: #1d2630; --line: #2a3542;
+    --text: #e6edf3; --muted: #8b98a7; --accent: #4f9cf9; --accent2: #2d7be5;
+    --good: #3fb97a; --bad: #f0616d; --warn: #e3b341; --radius: 12px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 24px;
+           border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 650; letter-spacing: .2px; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  .spacer { flex: 1; }
+  .pill { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
+  .switch { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; font-size: 13px; }
+  .switch input { display: none; }
+  .switch .track { width: 38px; height: 22px; border-radius: 999px; background: var(--line); position: relative; transition: .2s; }
+  .switch .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px;
+                          border-radius: 50%; background: #fff; transition: .2s; }
+  .switch input:checked + .track { background: var(--accent); }
+  .switch input:checked + .track::after { left: 19px; }
+
+  .layout { display: grid; grid-template-columns: 260px 1fr; min-height: calc(100vh - 56px); }
+  aside { border-right: 1px solid var(--line); padding: 16px; background: var(--panel); }
+  aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 6px 0 10px; }
+  .history-item { padding: 9px 10px; border-radius: 8px; cursor: pointer; font-size: 13.5px; margin-bottom: 4px;
+                  border: 1px solid transparent; color: var(--text); }
+  .history-item:hover { background: var(--panel2); }
+  .history-item.active { background: var(--panel2); border-color: var(--line); }
+  .history-item .meta { font-size: 11.5px; color: var(--muted); }
+  .history-empty { color: var(--muted); font-size: 13px; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line);
+           background: var(--panel2); color: var(--text); padding: 8px 14px; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent2); border-color: var(--accent2); color: #fff; font-weight: 600; }
+  button.primary:hover { background: var(--accent); }
+  button:disabled { opacity: .5; cursor: default; }
+  .new-btn { width: 100%; margin-bottom: 14px; }
+
+  main { padding: 24px 32px 60px; max-width: 1200px; width: 100%; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 18px; }
+  .card h3 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); font-weight: 600; }
+  textarea { width: 100%; min-height: 70px; resize: vertical; border-radius: 10px; border: 1px solid var(--line);
+             background: var(--bg); color: var(--text); padding: 12px 14px; font: inherit; font-size: 16px; }
+  textarea:focus { outline: none; border-color: var(--accent); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .chip { font-size: 12.5px; padding: 5px 10px; border-radius: 999px; }
+  .hint { color: var(--muted); font-size: 12.5px; }
+
+  .loading { display: none; align-items: center; gap: 12px; color: var(--muted); }
+  .loading.on { display: flex; }
+  .spinner { width: 18px; height: 18px; border: 2px solid var(--line); border-top-color: var(--accent);
+             border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .answer { font-size: 17px; line-height: 1.6; white-space: pre-wrap; }
+  .answer-q { color: var(--muted); font-size: 13.5px; margin-bottom: 6px; }
+  .error { color: var(--bad); white-space: pre-wrap; }
+  .sqlline { margin-top: 12px; font-family: var(--mono); font-size: 12.5px; color: var(--muted); word-break: break-word; }
+
+  .table-tools { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+  .table-tools input { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font: inherit; font-size: 13.5px; min-width: 220px; }
+  .table-wrap { overflow: auto; max-height: 520px; border: 1px solid var(--line); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+  th { position: sticky; top: 0; background: var(--panel2); cursor: pointer; user-select: none; font-weight: 600; }
+  th:hover { color: var(--accent); }
+  th .arrow { color: var(--accent); margin-left: 4px; font-size: 11px; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tbody tr:hover { background: rgba(79,156,249,.07); }
+  .pager { display: flex; gap: 8px; align-items: center; margin-top: 10px; color: var(--muted); font-size: 13px; }
+  .pager button { padding: 4px 10px; }
+
+  .debug { display: none; }
+  .debug.on { display: block; }
+  .debug-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .debug-box { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+  .debug-box h4 { margin: 0 0 8px; font-size: 12px; color: var(--warn); text-transform: uppercase; letter-spacing: .7px; }
+  .debug-box pre { margin: 0; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; word-break: break-word;
+                   max-height: 320px; overflow: auto; color: #cdd6e0; }
+  .debug-box.wide { grid-column: 1 / -1; }
+  .attempt { border-top: 1px dashed var(--line); padding-top: 8px; margin-top: 8px; }
+  .attempt:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px; margin-left: 6px; }
+  .tag.ok { background: rgba(63,185,122,.15); color: var(--good); }
+  .tag.err { background: rgba(240,97,109,.15); color: var(--bad); }
+  details summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-top: 6px; }
+  .hidden { display: none !important; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); }
+                              .debug-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>HMDA Question Explorer</h1>
+    <div class="sub">Ask about 2017 New Jersey mortgage applications in plain English</div>
+  </div>
+  <div class="spacer"></div>
+  <span class="pill" id="status">connecting...</span>
+  <label class="switch" title="Show the question, SQL query, database result and LLM output">
+    <input type="checkbox" id="debugToggle"><span class="track"></span> Debug view
+  </label>
+</header>
+
+<div class="layout">
+  <aside>
+    <button class="new-btn" id="newBtn">+ New question</button>
+    <h2>History</h2>
+    <div id="history"><div class="history-empty">Questions you ask appear here. Click one to go back to it.</div></div>
+  </aside>
+
+  <main>
+    <div class="card" id="askCard">
+      <h3>Your question</h3>
+      <textarea id="question" placeholder="e.g. How many applications were for refinancing?"></textarea>
+      <div class="row">
+        <button class="primary" id="askBtn">Ask</button>
+        <span class="hint">Enter to ask &middot; Shift+Enter for a new line</span>
+        <div class="spacer"></div>
+        <div class="loading" id="loading"><div class="spinner"></div><span id="loadingText">Writing SQL...</span></div>
+      </div>
+      <div class="row" id="examples">
+        <span class="hint">Try:</span>
+        <button class="chip">How many applications were for refinancing?</button>
+        <button class="chip">Which county has the most applications?</button>
+        <button class="chip">What is the average loan amount for FHA-insured loans?</button>
+        <button class="chip">How many applicants are female?</button>
+      </div>
+    </div>
+
+    <div id="output" class="hidden">
+      <div class="card">
+        <h3>LLM summary</h3>
+        <div class="answer-q" id="outQuestion"></div>
+        <div class="answer" id="outAnswer"></div>
+        <div class="sqlline" id="outSqlLine"></div>
+      </div>
+
+      <div class="card" id="tableCard">
+        <h3>Query results</h3>
+        <div class="table-tools">
+          <input id="filter" placeholder="Filter rows...">
+          <span class="hint" id="rowInfo"></span>
+          <div class="spacer"></div>
+          <button id="csvBtn">Download CSV</button>
+        </div>
+        <div class="table-wrap"><table id="resultTable"><thead></thead><tbody></tbody></table></div>
+        <div class="pager">
+          <button id="prevPage">&lsaquo; Prev</button>
+          <span id="pageInfo"></span>
+          <button id="nextPage">Next &rsaquo;</button>
+        </div>
+      </div>
+
+      <div class="card debug" id="debugCard">
+        <h3>Debug view</h3>
+        <div class="debug-grid">
+          <div class="debug-box"><h4>Original question</h4><pre id="dbgQuestion"></pre></div>
+          <div class="debug-box"><h4>SQL query</h4><pre id="dbgSql"></pre></div>
+          <div class="debug-box wide"><h4>Result from the database</h4><pre id="dbgResult"></pre></div>
+          <div class="debug-box"><h4>LLM output: SQL generation</h4><div id="dbgAttempts"></div></div>
+          <div class="debug-box"><h4>LLM output: answer</h4><pre id="dbgAnswer"></pre>
+            <details><summary>Show the second prompt sent to the LLM</summary><pre id="dbgAnswerPrompt"></pre></details></div>
+          <div class="debug-box wide"><h4>Timing</h4><pre id="dbgTiming"></pre></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const history = [];          // every answered question (newest first)
+let current = null;          // record being shown
+let sortCol = -1, sortAsc = true, page = 0;
+const PAGE_SIZE = 25;
+
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function isNum(v) { return typeof v === "number"; }
+function fmt(v) {
+  if (v === null || v === undefined) return "";
+  if (typeof v === "number") return Number.isInteger(v) ? v.toLocaleString() : v.toLocaleString(undefined, {maximumFractionDigits: 2});
+  return String(v);
+}
+
+fetch("/api/status").then(r => r.json()).then(s => {
+  $("status").textContent = s.model + " · " + s.host;
+}).catch(() => { $("status").textContent = "server not reachable"; });
+
+// ---------------- asking ----------------
+async function ask(q) {
+  q = (q ?? $("question").value).trim();
+  if (!q) return;
+  $("question").value = q;
+  setBusy(true);
+  try {
+    const r = await fetch("/api/ask", {method: "POST", headers: {"Content-Type": "application/json"},
+                                      body: JSON.stringify({question: q})});
+    const rec = await r.json();
+    rec._time = new Date();
+    history.unshift(rec);
+    renderHistory();
+    show(rec);
+  } catch (e) {
+    show({question: q, error: "Could not reach the server: " + e, attempts: []});
+  } finally { setBusy(false); }
+}
+
+let busyTimer = null;
+function setBusy(on) {
+  $("askBtn").disabled = on;
+  $("loading").classList.toggle("on", on);
+  clearInterval(busyTimer);
+  if (on) {
+    const steps = ["Writing SQL with the local LLM...", "Running the query on iLab...", "Summarizing the results..."];
+    let i = 0; $("loadingText").textContent = steps[0];
+    busyTimer = setInterval(() => { i = Math.min(i + 1, steps.length - 1); $("loadingText").textContent = steps[i]; }, 6000);
+  }
+}
+
+// ---------------- showing a record ----------------
+function show(rec) {
+  current = rec; sortCol = -1; sortAsc = true; page = 0; $("filter").value = "";
+  $("output").classList.remove("hidden");
+  $("outQuestion").textContent = "Q: " + rec.question;
+  if (rec.error) {
+    $("outAnswer").innerHTML = '<span class="error">' + esc(rec.error) + '</span>';
+    $("outSqlLine").textContent = "";
+    $("tableCard").classList.add("hidden");
+  } else {
+    $("outAnswer").textContent = rec.answer;
+    $("outSqlLine").textContent = "SQL: " + rec.sql;
+    $("tableCard").classList.remove("hidden");
+    renderTable();
+  }
+  renderDebug(rec);
+  document.querySelectorAll(".history-item").forEach(el => el.classList.toggle("active", el._rec === rec));
+}
+
+function filteredRows() {
+  const r = current.result; if (!r) return [];
+  const f = $("filter").value.trim().toLowerCase();
+  let rows = r.rows.map((row, i) => ({row, i}));
+  if (f) rows = rows.filter(x => x.row.some(v => fmt(v).toLowerCase().includes(f)));
+  if (sortCol >= 0) {
+    rows.sort((a, b) => {
+      const x = a.row[sortCol], y = b.row[sortCol];
+      if (x === null || x === undefined) return 1;
+      if (y === null || y === undefined) return -1;
+      const c = (isNum(x) && isNum(y)) ? x - y : String(x).localeCompare(String(y), undefined, {numeric: true});
+      return sortAsc ? c : -c;
+    });
+  }
+  return rows.map(x => x.row);
+}
+
+function renderTable() {
+  const r = current.result;
+  const numCols = r.columns.map((_, j) => r.rows.length > 0 && r.rows.every(row => row[j] === null || isNum(row[j])));
+  $("resultTable").querySelector("thead").innerHTML = "<tr>" + r.columns.map((c, j) =>
+    `<th data-col="${j}">${esc(c)}${sortCol === j ? `<span class="arrow">${sortAsc ? "▲" : "▼"}</span>` : ""}</th>`).join("") + "</tr>";
+  const rows = filteredRows();
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  page = Math.min(page, pages - 1);
+  const slice = rows.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  $("resultTable").querySelector("tbody").innerHTML = slice.length ? slice.map(row => "<tr>" + row.map((v, j) =>
+    `<td class="${numCols[j] ? "num" : ""}">${esc(fmt(v))}</td>`).join("") + "</tr>").join("")
+    : `<tr><td colspan="${r.columns.length || 1}" class="hint">No rows</td></tr>`;
+  let info = `${r.row_count.toLocaleString()} row${r.row_count === 1 ? "" : "s"}`;
+  if (r.truncated) info += ` (first ${r.rows.length.toLocaleString()} loaded)`;
+  if ($("filter").value.trim()) info += ` · ${rows.length.toLocaleString()} match the filter`;
+  $("rowInfo").textContent = info;
+  $("pageInfo").textContent = `Page ${page + 1} of ${pages}`;
+  $("prevPage").disabled = page === 0;
+  $("nextPage").disabled = page >= pages - 1;
+  document.querySelectorAll("#resultTable th").forEach(th => th.onclick = () => {
+    const j = +th.dataset.col;
+    if (sortCol === j) sortAsc = !sortAsc; else { sortCol = j; sortAsc = true; }
+    page = 0; renderTable();
+  });
+}
+
+function renderDebug(rec) {
+  $("dbgQuestion").textContent = rec.question;
+  $("dbgSql").textContent = rec.sql || "(no working query)";
+  $("dbgResult").textContent = rec.result ? JSON.stringify(rec.result, null, 1).slice(0, 20000) : "(no result)";
+  $("dbgAttempts").innerHTML = (rec.attempts || []).map(a => `
+    <div class="attempt"><b>Attempt ${a.attempt}</b>
+      <span class="tag ${a.error ? "err" : "ok"}">${a.error ? "failed" : "worked"}</span>
+      <span class="hint"> ${a.llm_seconds ?? "?"} s, prompt ${a.prompt_tokens ?? "?"} tokens</span>
+      <pre>${esc(a.llm_output)}</pre>
+      ${a.error ? `<pre class="error">${esc(a.error)}</pre>` : ""}
+      <details><summary>Show the prompt sent to the LLM</summary><pre>${esc(a.prompt)}</pre></details>
+    </div>`).join("") || "<pre>(none)</pre>";
+  $("dbgAnswer").textContent = rec.answer_raw ?? rec.answer ?? "(none)";
+  $("dbgAnswerPrompt").textContent = rec.answer_prompt ?? "(none)";
+  $("dbgTiming").textContent = JSON.stringify(rec.timings || {}, null, 1);
+}
+
+function renderHistory() {
+  const box = $("history"); box.innerHTML = "";
+  history.forEach(rec => {
+    const el = document.createElement("div");
+    el.className = "history-item"; el._rec = rec;
+    el.innerHTML = `${esc(rec.question)}<div class="meta">${rec.error ? "failed" : (rec.result.row_count + " rows")} · ${rec._time.toLocaleTimeString()}</div>`;
+    el.onclick = () => { $("question").value = rec.question; show(rec); };
+    box.appendChild(el);
+  });
+}
+
+function downloadCsv() {
+  const r = current?.result; if (!r) return;
+  const cell = v => { const s = v === null || v === undefined ? "" : String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const csv = [r.columns.map(cell).join(","), ...filteredRows().map(row => row.map(cell).join(","))].join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv"}));
+  a.download = "query_result.csv"; a.click();
+}
+
+// ---------------- wiring ----------------
+$("askBtn").onclick = () => ask();
+$("question").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } });
+document.querySelectorAll("#examples .chip").forEach(b => b.onclick = () => ask(b.textContent));
+$("newBtn").onclick = () => { $("question").value = ""; $("output").classList.add("hidden"); current = null;
+  document.querySelectorAll(".history-item").forEach(el => el.classList.remove("active")); $("question").focus(); };
+$("filter").oninput = () => { page = 0; renderTable(); };
+$("prevPage").onclick = () => { page--; renderTable(); };
+$("nextPage").onclick = () => { page++; renderTable(); };
+$("csvBtn").onclick = downloadCsv;
+$("debugToggle").onchange = e => $("debugCard").classList.toggle("on", e.target.checked);
+</script>
+</body>
+</html>

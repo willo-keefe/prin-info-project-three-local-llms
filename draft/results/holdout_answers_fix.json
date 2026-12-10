@@ -1,0 +1,104 @@
+{
+  "items": [
+    {
+      "id": "originated",
+      "question": "How many loans were originated?",
+      "sql": "SELECT COUNT(*) FROM application a WHERE a.action_taken = 1;",
+      "result": {
+        "ok": true,
+        "query": "SELECT COUNT(*) FROM application a WHERE a.action_taken = 1",
+        "columns": [
+          "count"
+        ],
+        "rows": [
+          [
+            169196
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "answer": "169,196 loans were originated in 2017 New Jersey."
+    },
+    {
+      "id": "purchase_avg",
+      "question": "What is the average loan amount for home purchase loans?",
+      "sql": "SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_home_purchase_loan FROM application a WHERE a.loan_purpose = 1;",
+      "result": {
+        "ok": true,
+        "query": "SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_home_purchase_loan FROM application a WHERE a.loan_purpose = 1",
+        "columns": [
+          "avg_home_purchase_loan"
+        ],
+        "rows": [
+          [
+            324.52
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "answer": "The average loan amount for home purchase loans in 2017 New Jersey was $324,520."
+    },
+    {
+      "id": "deny_pct",
+      "question": "What percentage of applications were denied?",
+      "sql": "SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE a.action_taken = 3) / COUNT(*), 2) AS pct_denied FROM application a;",
+      "result": {
+        "ok": true,
+        "query": "SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE a.action_taken = 3) / COUNT(*), 2) AS pct_denied FROM application a",
+        "columns": [
+          "pct_denied"
+        ],
+        "rows": [
+          [
+            14.08
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "answer": "14.08% of applications were denied in 2017 New Jersey mortgage applications."
+    },
+    {
+      "id": "max_loan",
+      "question": "What is the largest loan amount?",
+      "sql": "SELECT MAX(a.loan_amount_000s) AS largest_loan_amount FROM application a;",
+      "result": {
+        "ok": true,
+        "query": "SELECT MAX(a.loan_amount_000s) AS largest_loan_amount FROM application a",
+        "columns": [
+          "largest_loan_amount"
+        ],
+        "rows": [
+          [
+            260000
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "answer": "The largest loan amount was $260,000,000."
+    },
+    {
+      "id": "total_orig",
+      "question": "What is the total loan amount of all originated loans?",
+      "sql": "SELECT SUM(a.loan_amount_000s) AS total_loan_amount FROM application a WHERE a.action_taken = 1;",
+      "result": {
+        "ok": true,
+        "query": "SELECT SUM(a.loan_amount_000s) AS total_loan_amount FROM application a WHERE a.action_taken = 1",
+        "columns": [
+          "total_loan_amount"
+        ],
+        "rows": [
+          [
+            54505967
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "answer": "The total loan amount of all originated loans in 2017 New Jersey is $54,505,967."
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+### Task
+Write ONE PostgreSQL SELECT query that answers the question about 2017 New Jersey mortgage applications (HMDA data).
+
+### Rules
+- Use only the tables and columns below. Reply with the SQL query only, ending with a semicolon.
+- Most columns hold integer codes. To filter or display by meaning, JOIN the lookup table named after the column and use its *_name column. The INSERT lines show real values; copy names exactly.
+- loan_amount_000s and applicant_income_000s are in thousands of dollars.
+- Round averages with ROUND(AVG(column), 2).
+- For "most common" or "top" questions: GROUP BY, ORDER BY COUNT(*) DESC, LIMIT.
+
+### Schema
+CREATE TABLE application (sequence_number INTEGER PRIMARY KEY, as_of_year INTEGER, respondent_id TEXT, agency_code INTEGER REFERENCES agency, loan_type INTEGER REFERENCES loan_type, property_type INTEGER REFERENCES property_type, loan_purpose INTEGER REFERENCES loan_purpose, owner_occupancy INTEGER REFERENCES owner_occupancy, loan_amount_000s INTEGER, preapproval INTEGER REFERENCES preapproval, action_taken INTEGER REFERENCES action_taken, location_id INTEGER REFERENCES location, applicant_ethnicity INTEGER REFERENCES ethnicity, co_applicant_ethnicity INTEGER REFERENCES ethnicity, applicant_sex INTEGER REFERENCES sex, co_applicant_sex INTEGER REFERENCES sex, applicant_income_000s INTEGER, purchaser_type INTEGER REFERENCES purchaser_type, rate_spread NUMERIC, hoepa_status INTEGER REFERENCES hoepa_status, lien_status INTEGER REFERENCES lien_status, edit_status INTEGER REFERENCES edit_status, application_date_indicator INTEGER);
+CREATE TABLE location (location_id INTEGER PRIMARY KEY, state_code INTEGER REFERENCES state, county_code INTEGER, msamd INTEGER REFERENCES msamd, census_tract_number TEXT, population INTEGER, minority_population NUMERIC, hud_median_family_income INTEGER, tract_to_msamd_income NUMERIC, number_of_owner_occupied_units INTEGER, number_of_1_to_4_family_units INTEGER);
+-- One row per race / denial reason of an application (race_number 1-5, denial_reason_number 1-3)
+CREATE TABLE applicant_race (sequence_number INTEGER REFERENCES application, race INTEGER REFERENCES race, race_number INTEGER);
+CREATE TABLE co_applicant_race (sequence_number INTEGER REFERENCES application, race INTEGER REFERENCES race, race_number INTEGER);
+CREATE TABLE application_denial_reason (sequence_number INTEGER REFERENCES application, denial_reason INTEGER REFERENCES denial_reason, denial_reason_number INTEGER);
+-- Lookup tables (code -> name)
+CREATE TABLE agency (agency_code INTEGER PRIMARY KEY, agency_name TEXT, agency_abbr TEXT);
+CREATE TABLE loan_type (loan_type INTEGER PRIMARY KEY, loan_type_name TEXT);
+CREATE TABLE property_type (property_type INTEGER PRIMARY KEY, property_type_name TEXT);
+CREATE TABLE loan_purpose (loan_purpose INTEGER PRIMARY KEY, loan_purpose_name TEXT);
+CREATE TABLE owner_occupancy (owner_occupancy INTEGER PRIMARY KEY, owner_occupancy_name TEXT);
+CREATE TABLE preapproval (preapproval INTEGER PRIMARY KEY, preapproval_name TEXT);
+CREATE TABLE action_taken (action_taken INTEGER PRIMARY KEY, action_taken_name TEXT);
+CREATE TABLE ethnicity (ethnicity INTEGER PRIMARY KEY, ethnicity_name TEXT);
+CREATE TABLE race (race INTEGER PRIMARY KEY, race_name TEXT);
+CREATE TABLE sex (sex INTEGER PRIMARY KEY, sex_name TEXT);
+CREATE TABLE purchaser_type (purchaser_type INTEGER PRIMARY KEY, purchaser_type_name TEXT);
+CREATE TABLE denial_reason (denial_reason INTEGER PRIMARY KEY, denial_reason_name TEXT);
+CREATE TABLE hoepa_status (hoepa_status INTEGER PRIMARY KEY, hoepa_status_name TEXT);
+CREATE TABLE lien_status (lien_status INTEGER PRIMARY KEY, lien_status_name TEXT);
+CREATE TABLE edit_status (edit_status INTEGER PRIMARY KEY, edit_status_name TEXT);
+CREATE TABLE msamd (msamd INTEGER PRIMARY KEY, msamd_name TEXT);
+CREATE TABLE state (state_code INTEGER PRIMARY KEY, state_name TEXT, state_abbr TEXT);
+-- county key is (state_code, county_code): JOIN county c ON c.state_code = l.state_code AND c.county_code = l.county_code
+CREATE TABLE county (state_code INTEGER, county_code INTEGER, county_name TEXT);
+INSERT INTO owner_occupancy VALUES (1, 'Owner-occupied as a principal dwelling'), (2, 'Not owner-occupied as a principal dwelling'), (3, 'Not applicable');
+INSERT INTO action_taken VALUES (1, 'Loan originated'), (3, 'Application denied by financial institution'), (4, 'Application withdrawn by applicant');
+INSERT INTO loan_purpose VALUES (1, 'Home purchase'), (2, 'Home improvement'), (3, 'Refinancing');
+INSERT INTO loan_type VALUES (1, 'Conventional'), (2, 'FHA-insured'), (3, 'VA-guaranteed'), (4, 'FSA/RHS-guaranteed');
+INSERT INTO sex VALUES (1, 'Male'), (2, 'Female');
+INSERT INTO denial_reason VALUES (1, 'Debt-to-income ratio'), (3, 'Credit history'), (4, 'Collateral');
+INSERT INTO county VALUES (34, 3, 'Bergen County');
+
+### Examples
+Question: How many applications were denied?
+SELECT COUNT(*) FROM application a JOIN action_taken t ON t.action_taken = a.action_taken WHERE t.action_taken_name = 'Application denied by financial institution';
+Question: What is the average loan amount for each loan type?
+SELECT lt.loan_type_name, ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s FROM application a JOIN loan_type lt ON lt.loan_type = a.loan_type GROUP BY lt.loan_type_name ORDER BY avg_loan_000s DESC;
+Question: Which applicant race is listed most often?
+SELECT r.race_name, COUNT(*) AS applications FROM applicant_race ar JOIN race r ON r.race = ar.race GROUP BY r.race_name ORDER BY applications DESC LIMIT 1;
+
+### Question
+{question}

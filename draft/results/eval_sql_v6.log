@@ -1,0 +1,23 @@
+[hint1] 69.5s  SELECT COUNT(*) FROM application a WHERE a.loan_amount_000s > a.applicant_income_000s;
+[hint2] 12.8s  SELECT ROUND(AVG(a.applicant_income_000s), 2) AS avg_income FROM application a WHERE a.owner_occupancy = 1;
+[hint3] 17.7s  SELECT d.denial_reason_name, COUNT(*) AS applications FROM application_denial_reason adr JOIN denial_reason d ON d.denial_reason = adr.denial_reason GROUP BY d.denial_reason_name ORDER BY applications DESC LIMIT 1;
+[denied] 11.0s  SELECT COUNT(*) FROM application a JOIN application_denial_reason adr ON a.sequence_number = adr.sequence_number WHERE a.action_taken = 3;
+[county] 15.8s  SELECT l.county_name, COUNT(*) AS application_count FROM application a JOIN location l ON l.location_id = a.location_id GROUP BY l.county_name ORDER BY application_count DESC LIMIT 1;
+[refi]  6.2s  SELECT COUNT(*) FROM application a WHERE a.loan_purpose = 3;
+[fha] 13.4s  SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_fha_loan_000s FROM application a WHERE a.loan_type = 2;
+[female]  6.1s  SELECT COUNT(*) FROM application a WHERE a.applicant_sex = 2;
+[agency] 13.4s  SELECT ag.agency_name, COUNT(*) AS application_count FROM application a JOIN agency ag ON a.agency_code = ag.agency_code GROUP BY ag.agency_name;
+[byloantype] 24.8s  SELECT lt.loan_type_name, ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s FROM application a JOIN loan_type lt ON a.loan_type = lt.loan_type GROUP BY lt.loan_type_name ORDER BY avg_loan_000s DESC;
+hint1      PASS  [[260878]]
+hint2      PASS  [[159.58]]
+hint3      PASS  [['Debt-to-income ratio', 11821]]
+denied     FAIL  [[45083]]
+county     FAIL  HINT:  Perhaps you meant to reference the column "l.county_code".
+refi       PASS  [[139078]]
+fha        PASS  [[243.65]]
+female     PASS  [[88943]]
+agency     PASS  [['Consumer Financial Protection Bureau', 113439], ['Department of Housing and Urban Development', 196440]]
+byloantype PASS  [['Conventional', 321.07], ['VA-guaranteed', 272.34]]
+
+8 / 10 correct
+wrote results/eval_scored_v6.json

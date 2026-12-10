@@ -1,0 +1,126 @@
+[
+ {
+  "id": "total",
+  "question": "How many applications are there in total?",
+  "reference_sql": "SELECT COUNT(*) FROM application;",
+  "expect": {
+   "number": 349563
+  }
+ },
+ {
+  "id": "avg_loan",
+  "question": "What is the average loan amount?",
+  "reference_sql": "SELECT ROUND(AVG(loan_amount_000s),2) FROM application;",
+  "expect": {
+   "number": 299.93,
+   "tolerance": 0.01
+  }
+ },
+ {
+  "id": "purpose_max",
+  "question": "Which loan purpose has the highest average loan amount?",
+  "reference_sql": "SELECT lp.loan_purpose_name FROM application a JOIN loan_purpose lp USING(loan_purpose) GROUP BY 1 ORDER BY AVG(loan_amount_000s) DESC LIMIT 1;",
+  "expect": {
+   "text": "Home purchase"
+  }
+ },
+ {
+  "id": "denied_income",
+  "question": "What is the average applicant income for denied applications?",
+  "reference_sql": "SELECT ROUND(AVG(applicant_income_000s),2) FROM application WHERE action_taken=3;",
+  "expect": {
+   "number": 123.04,
+   "tolerance": 0.01
+  }
+ },
+ {
+  "id": "county_max_loan",
+  "question": "Which county has the highest average loan amount?",
+  "reference_sql": "SELECT c.county_name FROM application a JOIN location l USING(location_id) JOIN county c ON c.state_code=l.state_code AND c.county_code=l.county_code GROUP BY 1 ORDER BY AVG(a.loan_amount_000s) DESC LIMIT 1;",
+  "expect": {
+   "text": "Hudson County"
+  }
+ },
+ {
+  "id": "essex_improve",
+  "question": "How many home improvement loans were there in Essex County?",
+  "reference_sql": "SELECT COUNT(*) FROM application a JOIN location l USING(location_id) WHERE l.county_code=13 AND a.loan_purpose=2;",
+  "expect": {
+   "number": 1621
+  }
+ },
+ {
+  "id": "second_denial",
+  "question": "What is the second most common denial reason?",
+  "reference_sql": "SELECT d.denial_reason_name FROM application_denial_reason x JOIN denial_reason d USING(denial_reason) GROUP BY 1 ORDER BY COUNT(*) DESC OFFSET 1 LIMIT 1;",
+  "expect": {
+   "text": "Credit history"
+  }
+ },
+ {
+  "id": "income_200",
+  "question": "How many applicants have an income greater than 200 thousand dollars?",
+  "reference_sql": "SELECT COUNT(*) FROM application WHERE applicant_income_000s > 200;",
+  "expect": {
+   "number": 45495
+  }
+ },
+ {
+  "id": "male_pct",
+  "question": "What percentage of applicants are male?",
+  "reference_sql": "SELECT ROUND(100.0*COUNT(*) FILTER (WHERE applicant_sex=1)/COUNT(*),2) FROM application;",
+  "expect": {
+   "number": 56.01,
+   "tolerance": 0.01
+  }
+ },
+ {
+  "id": "fha_denied",
+  "question": "How many FHA loans were denied?",
+  "reference_sql": "SELECT COUNT(*) FROM application WHERE loan_type=2 AND action_taken=3;",
+  "expect": {
+   "number": 9418
+  }
+ },
+ {
+  "id": "multifamily",
+  "question": "How many applications were for multifamily dwellings?",
+  "reference_sql": "SELECT COUNT(*) FROM application WHERE property_type=3;",
+  "expect": {
+   "number": 1540
+  }
+ },
+ {
+  "id": "loan_by_race",
+  "question": "What is the average loan amount for White applicants?",
+  "reference_sql": "SELECT ROUND(AVG(a.loan_amount_000s),2) FROM application a WHERE a.sequence_number IN (SELECT sequence_number FROM applicant_race WHERE race=5);",
+  "expect": {
+   "number": 276.14,
+   "tolerance": 0.01
+  }
+ },
+ {
+  "id": "min_income",
+  "question": "What is the lowest applicant income?",
+  "reference_sql": "SELECT MIN(applicant_income_000s) FROM application;",
+  "expect": {
+   "number": 1
+  }
+ },
+ {
+  "id": "most_purpose",
+  "question": "What is the most common loan purpose?",
+  "reference_sql": "SELECT lp.loan_purpose_name FROM application a JOIN loan_purpose lp USING(loan_purpose) GROUP BY 1 ORDER BY COUNT(*) DESC LIMIT 1;",
+  "expect": {
+   "text": "Home purchase"
+  }
+ },
+ {
+  "id": "agency_deny_rate",
+  "question": "Which agency has the highest denial rate?",
+  "reference_sql": "SELECT ag.agency_abbr FROM application a JOIN agency ag USING(agency_code) GROUP BY 1 ORDER BY AVG((action_taken=3)::int) DESC LIMIT 1;",
+  "expect": {
+   "text": "NCUA"
+  }
+ }
+]

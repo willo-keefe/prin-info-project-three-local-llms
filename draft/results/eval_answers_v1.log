@@ -1,0 +1,32 @@
+Loading /home/claude/p3/models/Phi-4-mini-instruct-Q4_K_M.gguf
+
+Q: How many mortgages have a loan value greater than the applicant income?
+A: There were 260,878 mortgage applications in 2017 New Jersey where the loan amount was greater than the applicant's income.
+
+Q: What is the average income of owner occupied applications?
+A: The average income for owner-occupied applications in 2017 New Jersey was $159,580.
+
+Q: What is the most common loan denial reason?
+A: The most common loan denial reason in 2017 New Jersey mortgage applications was due to a high debt-to-income ratio, with 11,821 applications being denied for this reason.
+
+Q: How many applications were denied by the financial institution?
+A: There were 49,214 applications denied by the financial institution.
+
+Q: Which county has the most applications?
+A: Bergen County has the most applications with a total of 32,248.
+
+Q: How many applications were for refinancing?
+A: There were 139,078 applications for refinancing in New Jersey in 2017.
+
+Q: What is the average loan amount for FHA-insured loans?
+A: The average loan amount for FHA-insured loans in 2017 New Jersey was $243,650.
+
+Q: How many applicants are female?
+A: There were 88,943 female applicants.
+
+Q: How many applications did each agency receive?
+A: The Consumer Financial Protection Bureau received 113,439 applications. The Department of Housing and Urban Development received the most with 196,440 applications. The Office of the Comptroller of the Currency had 7,511 applications.
+
+Q: What is the average loan amount for each loan type?
+A: The average loan amount for VA-guaranteed loans is $272,340. For FHA-insured loans, it's $243,650. Conventional loans have an average of $321,070, and FSA/RHS-guaranteed loans are at $173,700 on average.
+wrote results/eval_answers_v1.json

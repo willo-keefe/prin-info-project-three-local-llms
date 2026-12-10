@@ -1,0 +1,274 @@
+{
+  "model": "Phi-4-mini-instruct-Q4_K_M.gguf",
+  "n_ctx": 4096,
+  "items": [
+    {
+      "id": "originated",
+      "question": "How many loans were originated?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE action_taken = 1;",
+      "expect": {
+        "number": 169196
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a JOIN loan_type t ON t.loan_type = a.loan_type WHERE t.action_taken_name = 'Loan originated';\n",
+      "sql": "SELECT COUNT(*) FROM application a JOIN loan_type t ON t.loan_type = a.loan_type WHERE t.action_taken_name = 'Loan originated';",
+      "extract_error": null,
+      "seconds": 31.4,
+      "prompt_tokens": 1222,
+      "result": {
+        "ok": false,
+        "error": "                                                             ^"
+      },
+      "correct": false
+    },
+    {
+      "id": "purchase_avg",
+      "question": "What is the average loan amount for home purchase loans?",
+      "reference_sql": "SELECT ROUND(AVG(loan_amount_000s),2) FROM application WHERE loan_purpose = 1;",
+      "expect": {
+        "number": 324.52,
+        "tolerance": 0.01
+      },
+      "llm_output": "SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s\nFROM application a\nJOIN loan_purpose lp ON lp.loan_purpose = a.loan_purpose\nWHERE lp.loan_purpose_name = 'Home purchase';\n",
+      "sql": "SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s FROM application a JOIN loan_purpose lp ON lp.loan_purpose = a.loan_purpose WHERE lp.loan_purpose_name = 'Home purchase';",
+      "extract_error": null,
+      "seconds": 19.4,
+      "prompt_tokens": 1227,
+      "result": {
+        "ok": true,
+        "columns": [
+          "avg_loan_000s"
+        ],
+        "rows": [
+          [
+            324.52
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "manufactured",
+      "question": "How many applications were for manufactured housing?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE property_type = 2;",
+      "expect": {
+        "number": 1331
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a JOIN property_type pt ON pt.property_type = a.property_type WHERE pt.property_type_name = 'Manufactured housing';\n",
+      "sql": "SELECT COUNT(*) FROM application a JOIN property_type pt ON pt.property_type = a.property_type WHERE pt.property_type_name = 'Manufactured housing';",
+      "extract_error": null,
+      "seconds": 10.4,
+      "prompt_tokens": 1224,
+      "result": {
+        "ok": true,
+        "columns": [
+          "count"
+        ],
+        "rows": [
+          [
+            1331
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "deny_pct",
+      "question": "What percentage of applications were denied?",
+      "reference_sql": "SELECT ROUND(100.0*COUNT(*) FILTER (WHERE action_taken=3)/COUNT(*),2) FROM application;",
+      "expect": {
+        "number": 14.08,
+        "tolerance": 0.01
+      },
+      "llm_output": "SELECT ROUND((COUNT(*) FILTER (WHERE action_taken_name = 'Application denied by financial institution') / COUNT(*)) * 100, 2) AS denial_percentage FROM application a JOIN action_taken t ON t.action_taken = a.action_taken;\n",
+      "sql": "SELECT ROUND((COUNT(*) FILTER (WHERE action_taken_name = 'Application denied by financial institution') / COUNT(*)) * 100, 2) AS denial_percentage FROM application a JOIN action_taken t ON t.action_taken = a.action_taken;",
+      "extract_error": null,
+      "seconds": 18.2,
+      "prompt_tokens": 1223,
+      "result": {
+        "ok": true,
+        "columns": [
+          "denial_percentage"
+        ],
+        "rows": [
+          [
+            0.0
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": false
+    },
+    {
+      "id": "hudson_income",
+      "question": "What is the average applicant income in Hudson County?",
+      "reference_sql": "SELECT ROUND(AVG(a.applicant_income_000s),2) FROM application a JOIN location l USING(location_id) JOIN county c ON c.state_code=l.state_code AND c.county_code=l.county_code WHERE c.county_name='Hudson County';",
+      "expect": {
+        "number": 164.56,
+        "tolerance": 0.01
+      },
+      "llm_output": "SELECT ROUND(AVG(a.applicant_income_000s), 2) AS avg_applicant_income FROM application a JOIN location l ON a.location_id = l.location_id WHERE l.county_code = (SELECT county_code FROM county WHERE state_code = (SELECT state_code FROM state WHERE name = 'New Jersey') AND county_name = 'Hudson'); \n",
+      "sql": "SELECT ROUND(AVG(a.applicant_income_000s), 2) AS avg_applicant_income FROM application a JOIN location l ON a.location_id = l.location_id WHERE l.county_code = (SELECT county_code FROM county WHERE state_code = (SELECT state_code FROM state WHERE name = 'New Jersey') AND county_name = 'Hudson');",
+      "extract_error": null,
+      "seconds": 27.1,
+      "prompt_tokens": 1226,
+      "result": {
+        "ok": false,
+        "error": "                                                             ^"
+      },
+      "correct": false
+    },
+    {
+      "id": "asian",
+      "question": "How many applications have an Asian applicant?",
+      "reference_sql": "SELECT COUNT(DISTINCT sequence_number) FROM applicant_race WHERE race = 2;",
+      "expect": {
+        "number": 28093
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a JOIN co_applicant_race cr ON cr.sequence_number = a.sequence_number WHERE cr.race = (SELECT race_id FROM race WHERE race_name = 'Asian');\n",
+      "sql": "SELECT COUNT(*) FROM application a JOIN co_applicant_race cr ON cr.sequence_number = a.sequence_number WHERE cr.race = (SELECT race_id FROM race WHERE race_name = 'Asian');",
+      "extract_error": null,
+      "seconds": 15.0,
+      "prompt_tokens": 1224,
+      "result": {
+        "ok": false,
+        "error": "HINT:  Perhaps you meant to reference the column \"race.race\" or the column \"cr.race\"."
+      },
+      "correct": false
+    },
+    {
+      "id": "fannie",
+      "question": "How many loans were sold to Fannie Mae?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE purchaser_type = 1;",
+      "expect": {
+        "number": 45049
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a JOIN loan_type lt ON lt.loan_type = a.loan_type WHERE lt.loan_type_name = 'FHA-insured' AND lt.lien_status = 1;\n",
+      "sql": "SELECT COUNT(*) FROM application a JOIN loan_type lt ON lt.loan_type = a.loan_type WHERE lt.loan_type_name = 'FHA-insured' AND lt.lien_status = 1;",
+      "extract_error": null,
+      "seconds": 13.8,
+      "prompt_tokens": 1226,
+      "result": {
+        "ok": false,
+        "error": "HINT:  Perhaps you meant to reference the column \"a.lien_status\"."
+      },
+      "correct": false
+    },
+    {
+      "id": "max_loan",
+      "question": "What is the largest loan amount?",
+      "reference_sql": "SELECT MAX(loan_amount_000s) FROM application;",
+      "expect": {
+        "number": 260000
+      },
+      "llm_output": "SELECT MAX(a.loan_amount_000s) AS largest_loan_amount FROM application a;\n",
+      "sql": "SELECT MAX(a.loan_amount_000s) AS largest_loan_amount FROM application a;",
+      "extract_error": null,
+      "seconds": 6.8,
+      "prompt_tokens": 1223,
+      "result": {
+        "ok": true,
+        "columns": [
+          "largest_loan_amount"
+        ],
+        "rows": [
+          [
+            260000
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "hispanic",
+      "question": "How many applicants are Hispanic or Latino?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE applicant_ethnicity = 1;",
+      "expect": {
+        "number": 32834
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a JOIN co_applicant_race cr ON cr.sequence_number = a.sequence_number WHERE cr.race = (SELECT ethnicity_id FROM ethnicity WHERE name = 'Hispanic or Latino') OR cr.race = (SELECT ethnicity_id FROM ethnicity WHERE name = 'Latino');\n",
+      "sql": "SELECT COUNT(*) FROM application a JOIN co_applicant_race cr ON cr.sequence_number = a.sequence_number WHERE cr.race = (SELECT ethnicity_id FROM ethnicity WHERE name = 'Hispanic or Latino') OR cr.race = (SELECT ethnicity_id FROM ethnicity WHERE name = 'Latino');",
+      "extract_error": null,
+      "seconds": 22.5,
+      "prompt_tokens": 1224,
+      "result": {
+        "ok": false,
+        "error": "HINT:  Perhaps you meant to reference the column \"ethnicity.ethnicity\"."
+      },
+      "correct": false
+    },
+    {
+      "id": "msa",
+      "question": "Which metropolitan area has the most applications?",
+      "reference_sql": "SELECT m.msamd_name, COUNT(*) FROM application a JOIN location l USING(location_id) JOIN msamd m ON m.msamd=l.msamd GROUP BY 1 ORDER BY 2 DESC LIMIT 1;",
+      "expect": {
+        "text": "New York, Jersey City, White Plains - NY, NJ"
+      },
+      "llm_output": "SELECT msamd.msamd_name, COUNT(*) AS applications_count\nFROM application a\nJOIN location l ON a.location_id = l.location_id\nJOIN msamd ON l.msamd = msamd.msamd\nGROUP BY msamd.msamd_name\nORDER BY applications_count DESC\nLIMIT 1;\n",
+      "sql": "SELECT msamd.msamd_name, COUNT(*) AS applications_count FROM application a JOIN location l ON a.location_id = l.location_id JOIN msamd ON l.msamd = msamd.msamd GROUP BY msamd.msamd_name ORDER BY applications_count DESC LIMIT 1;",
+      "extract_error": null,
+      "seconds": 22.9,
+      "prompt_tokens": 1224,
+      "result": {
+        "ok": true,
+        "columns": [
+          "msamd_name",
+          "applications_count"
+        ],
+        "rows": [
+          [
+            "New York, Jersey City, White Plains - NY, NJ",
+            157660
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true
+    },
+    {
+      "id": "total_orig",
+      "question": "What is the total loan amount of all originated loans?",
+      "reference_sql": "SELECT SUM(loan_amount_000s) FROM application WHERE action_taken = 1;",
+      "expect": {
+        "number": 54505967
+      },
+      "llm_output": "SELECT SUM(a.loan_amount_000s) AS total_loan_amount FROM application a JOIN loan_type lt ON lt.loan_type = a.loan_type WHERE lt.action_taken_name = 'Loan originated';\n",
+      "sql": "SELECT SUM(a.loan_amount_000s) AS total_loan_amount FROM application a JOIN loan_type lt ON lt.loan_type = a.loan_type WHERE lt.action_taken_name = 'Loan originated';",
+      "extract_error": null,
+      "seconds": 15.4,
+      "prompt_tokens": 1227,
+      "result": {
+        "ok": false,
+        "error": "                                                             ^"
+      },
+      "correct": false
+    },
+    {
+      "id": "female_deny",
+      "question": "How many applications from female applicants were denied?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE applicant_sex = 2 AND action_taken = 3;",
+      "expect": {
+        "number": 15317
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a JOIN co_applicant_race cr ON a.sequence_number = cr.sequence_number JOIN sex s ON s.sex = cr.co_applicant_sex WHERE s.sex_name = 'Female' AND a.action_taken_name = (SELECT action_taken_name FROM action_taken WHERE action_taken = 3);\n",
+      "sql": "SELECT COUNT(*) FROM application a JOIN co_applicant_race cr ON a.sequence_number = cr.sequence_number JOIN sex s ON s.sex = cr.co_applicant_sex WHERE s.sex_name = 'Female' AND a.action_taken_name = (SELECT action_taken_name FROM action_taken WHERE action_taken = 3);",
+      "extract_error": null,
+      "seconds": 23.9,
+      "prompt_tokens": 1225,
+      "result": {
+        "ok": false,
+        "error": "HINT:  Perhaps you meant to reference the column \"a.co_applicant_sex\"."
+      },
+      "correct": false
+    }
+  ],
+  "passed": 4,
+  "total": 12
+}

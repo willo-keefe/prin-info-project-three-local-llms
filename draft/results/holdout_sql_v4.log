@@ -1,0 +1,5 @@
+[originated] 59.5s  SELECT COUNT(*) FROM application a WHERE a.action_taken = 1;
+[purchase_avg] 13.1s  SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_home_purchase_loan FROM application a WHERE a.loan_purpose = 1;
+[manufactured] 12.0s  SELECT COUNT(*) FROM application a JOIN property_type pt ON a.property_type = pt.property_type WHERE pt.property_type_name = 'Manufactured housing';
+[deny_pct] 19.8s  SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE ar.denial_reason IS NOT NULL) / COUNT(*), 2) AS pct_denied FROM application a JOIN application_denial_reason ard ON a.sequence_number = ard.sequence_number;
+[hudson_income] 28.3s  SELECT ROUND(AVG(a.applicant_income_000s), 2) AS avg_applicant_income FROM application a JOIN location l ON l.location_id = a.location_id WHERE l.county_code = (SELECT county_code FROM county WHERE state_code = (SELECT state_code FROM state WHERE state_name = 'New Jersey') AND county_name = 'Hudson');

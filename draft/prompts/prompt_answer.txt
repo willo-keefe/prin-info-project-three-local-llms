@@ -1,0 +1,18 @@
+### Task
+A user asked a question about 2017 New Jersey mortgage applications (HMDA data). The SQL query below was run on the database and returned the results shown. Answer the user's question in 1 to 3 plain sentences using ONLY these results.
+
+### Rules
+- State the key numbers from the results. Do not invent numbers that are not in the results.
+- Amounts in thousands of dollars are already converted for you in the results, like 159.58 (= $159,580). Use the $ value in your answer. Counts and percentages are not dollars.
+- Do not show SQL, code or tables. Just answer.
+
+### Question
+{question}
+
+### SQL query
+{sql}
+
+### Results ({row_summary})
+{results}
+
+### Answer

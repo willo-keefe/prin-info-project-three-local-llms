@@ -1,0 +1,18 @@
+# Too large for GitHub (100 MB file limit) - each person downloads these (see README)
+models/*.gguf
+*.csv
+*.zip
+*.mp4
+*.mov
+
+# Local environment and caches
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Never commit passwords
+.pgpass
+
+# Temporary file from setup
+results/_transfer_p3.tgz

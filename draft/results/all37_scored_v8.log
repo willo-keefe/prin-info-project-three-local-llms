@@ -1,0 +1,40 @@
+hint1      PASS  [[260878]]
+hint2      PASS  [[159.58]]
+hint3      PASS  [['Debt-to-income ratio', 11821]]
+denied     PASS  [[49214]]
+county     PASS  [['Bergen County', 32248]]
+refi       PASS  [[139078]]
+fha        PASS  [[243.65]]
+female     PASS  [[88943]]
+agency     PASS  [['Consumer Financial Protection Bureau', 113439], ['Department of Housing and Urban Development', 196440]]
+byloantype PASS  [['Conventional', 321.07], ['VA-guaranteed', 272.34]]
+originated PASS  [[169196]]
+purchase_avg PASS  [[324.52]]
+manufactured PASS  [[1331]]
+deny_pct   PASS  [[14.08]]
+hudson_income PASS  [[164.56]]
+asian      PASS  [[28093]]
+fannie     PASS  [[45049]]
+max_loan   PASS  [[260000]]
+hispanic   FAIL  HINT:  Perhaps you meant to reference the column "e.ethnicity".
+msa        PASS  [['New York, Jersey City, White Plains - NY, NJ', 157660]]
+total_orig PASS  [[54505967]]
+female_deny PASS  [[15317]]
+total      PASS  [[349563]]
+avg_loan   PASS  [[299.93]]
+purpose_max FAIL  HINT:  Perhaps you meant to reference the column "lp.loan_purpose".
+denied_income FAIL  [[126.79]]
+county_max_loan PASS  [['Hudson County', 475.77]]
+essex_improve PASS  [[1621]]
+second_denial PASS  [['Credit history', 10696]]
+income_200 PASS  [[45495]]
+male_pct   FAIL                                                               ^
+fha_denied PASS  [[9418]]
+multifamily PASS  [[1540]]
+loan_by_race FAIL                                                               ^
+min_income PASS  [[1]]
+most_purpose FAIL                                  ^
+agency_deny_rate FAIL  HINT:  Perhaps you meant to reference the column "ag.agency_name".
+
+30 / 37 correct
+wrote results/all37_scored_v8.json

@@ -1,0 +1,73 @@
+### Task
+Write ONE PostgreSQL SELECT query that answers the question about 2017 New Jersey mortgage applications (HMDA data). Every row of the application table is one application.
+
+### Rules
+- Use only the tables and columns below. Never invent a column. Reply with the SQL query only, ending with a semicolon.
+- Code columns hold integer codes. To FILTER, compare the code number taken from the INSERT lines (WHERE a.action_taken = 3). JOIN a lookup table only to SHOW names, always on the column with the same name: JOIN action_taken t ON t.action_taken = a.action_taken.
+- Applicant sex and ethnicity are columns of application (a.applicant_sex, a.applicant_ethnicity). Applicant race is in applicant_race (one row per race; count applications with COUNT(DISTINCT ar.sequence_number); names: JOIN race r ON r.race = ar.race). Denial reasons are in application_denial_reason (names: JOIN denial_reason d ON d.denial_reason = adr.denial_reason). Use co_applicant_* columns only when the question says co-applicant.
+- County and MSA are in location: JOIN location l ON l.location_id = a.location_id, then filter by code (l.county_code = 3 for Bergen County). To show names: JOIN county c ON c.state_code = l.state_code AND c.county_code = l.county_code, or JOIN msamd m ON m.msamd = l.msamd.
+- "Income" means a.applicant_income_000s and "loan amount" or "loan value" means a.loan_amount_000s (both in thousands of dollars). Use the location census columns only when the question names them.
+- Averages: ROUND(AVG(column), 2). Percentages: ROUND(100.0 * COUNT(*) FILTER (WHERE condition) / COUNT(*), 2).
+- Whether an application was originated, approved, denied or withdrawn is a.action_taken (denied applications: WHERE a.action_taken = 3, no join). application_denial_reason is only for WHY an application was denied.
+- Names (*_name columns) exist only in the lookup tables, never in application, location or the race / denial reason tables.
+- "Most common" or "top": GROUP BY, ORDER BY COUNT(*) DESC, LIMIT.
+
+### Schema
+CREATE TABLE application (sequence_number INTEGER PRIMARY KEY, as_of_year INTEGER, respondent_id TEXT, agency_code INTEGER REFERENCES agency, loan_type INTEGER REFERENCES loan_type, property_type INTEGER REFERENCES property_type, loan_purpose INTEGER REFERENCES loan_purpose, owner_occupancy INTEGER REFERENCES owner_occupancy, loan_amount_000s INTEGER, preapproval INTEGER REFERENCES preapproval, action_taken INTEGER REFERENCES action_taken, location_id INTEGER REFERENCES location, applicant_ethnicity INTEGER REFERENCES ethnicity, co_applicant_ethnicity INTEGER REFERENCES ethnicity, applicant_sex INTEGER REFERENCES sex, co_applicant_sex INTEGER REFERENCES sex, applicant_income_000s INTEGER, purchaser_type INTEGER REFERENCES purchaser_type, rate_spread NUMERIC, hoepa_status INTEGER REFERENCES hoepa_status, lien_status INTEGER REFERENCES lien_status, edit_status INTEGER REFERENCES edit_status, application_date_indicator INTEGER);
+CREATE TABLE location (location_id INTEGER PRIMARY KEY, state_code INTEGER REFERENCES state, county_code INTEGER, msamd INTEGER REFERENCES msamd, census_tract_number TEXT, population INTEGER, minority_population NUMERIC, hud_median_family_income INTEGER, tract_to_msamd_income NUMERIC, number_of_owner_occupied_units INTEGER, number_of_1_to_4_family_units INTEGER);
+CREATE TABLE applicant_race (sequence_number INTEGER REFERENCES application, race INTEGER REFERENCES race, race_number INTEGER);
+CREATE TABLE application_denial_reason (sequence_number INTEGER REFERENCES application, denial_reason INTEGER REFERENCES denial_reason, denial_reason_number INTEGER);
+-- Lookup tables: the code column has the same name as in application, plus a *_name column
+CREATE TABLE agency (agency_code INTEGER PRIMARY KEY, agency_abbr TEXT, agency_name TEXT);
+CREATE TABLE loan_type (loan_type INTEGER PRIMARY KEY, loan_type_name TEXT);
+CREATE TABLE property_type (property_type INTEGER PRIMARY KEY, property_type_name TEXT);
+CREATE TABLE loan_purpose (loan_purpose INTEGER PRIMARY KEY, loan_purpose_name TEXT);
+CREATE TABLE owner_occupancy (owner_occupancy INTEGER PRIMARY KEY, owner_occupancy_name TEXT);
+CREATE TABLE preapproval (preapproval INTEGER PRIMARY KEY, preapproval_name TEXT);
+CREATE TABLE action_taken (action_taken INTEGER PRIMARY KEY, action_taken_name TEXT);
+CREATE TABLE ethnicity (ethnicity INTEGER PRIMARY KEY, ethnicity_name TEXT);
+CREATE TABLE race (race INTEGER PRIMARY KEY, race_name TEXT);
+CREATE TABLE sex (sex INTEGER PRIMARY KEY, sex_name TEXT);
+CREATE TABLE purchaser_type (purchaser_type INTEGER PRIMARY KEY, purchaser_type_name TEXT);
+CREATE TABLE denial_reason (denial_reason INTEGER PRIMARY KEY, denial_reason_name TEXT);
+CREATE TABLE hoepa_status (hoepa_status INTEGER PRIMARY KEY, hoepa_status_name TEXT);
+CREATE TABLE lien_status (lien_status INTEGER PRIMARY KEY, lien_status_name TEXT);
+CREATE TABLE edit_status (edit_status INTEGER PRIMARY KEY, edit_status_name TEXT);
+CREATE TABLE msamd (msamd INTEGER PRIMARY KEY, msamd_name TEXT);
+CREATE TABLE state (state_code INTEGER PRIMARY KEY, state_name TEXT, state_abbr TEXT);
+CREATE TABLE county (state_code INTEGER, county_code INTEGER, county_name TEXT, PRIMARY KEY (state_code, county_code));
+INSERT INTO action_taken VALUES (1, 'Loan originated'), (2, 'Application approved but not accepted'), (3, 'Application denied by financial institution'), (4, 'Application withdrawn by applicant'), (5, 'File closed for incompleteness'), (6, 'Loan purchased by the institution'), (7, 'Preapproval request denied by financial institution'), (8, 'Preapproval request approved but not accepted');
+INSERT INTO loan_type VALUES (1, 'Conventional'), (2, 'FHA-insured'), (3, 'VA-guaranteed'), (4, 'FSA/RHS-guaranteed');
+INSERT INTO loan_purpose VALUES (1, 'Home purchase'), (2, 'Home improvement'), (3, 'Refinancing');
+INSERT INTO property_type VALUES (1, 'One-to-four family dwelling (other than manufactured housing)'), (2, 'Manufactured housing'), (3, 'Multifamily dwelling');
+INSERT INTO owner_occupancy VALUES (1, 'Owner-occupied as a principal dwelling'), (2, 'Not owner-occupied as a principal dwelling'), (3, 'Not applicable');
+INSERT INTO preapproval VALUES (1, 'Preapproval was requested'), (2, 'Preapproval was not requested'), (3, 'Not applicable');
+INSERT INTO sex VALUES (1, 'Male'), (2, 'Female'), (3, 'Information not provided by applicant in mail, Internet, or telephone application'), (4, 'Not applicable'), (5, 'No co-applicant');
+INSERT INTO ethnicity VALUES (1, 'Hispanic or Latino'), (2, 'Not Hispanic or Latino'), (3, 'Information not provided by applicant in mail, Internet, or telephone application'), (4, 'Not applicable'), (5, 'No co-applicant');
+INSERT INTO race VALUES (1, 'American Indian or Alaska Native'), (2, 'Asian'), (3, 'Black or African American'), (4, 'Native Hawaiian or Other Pacific Islander'), (5, 'White'), (6, 'Information not provided by applicant in mail, Internet, or telephone application'), (7, 'Not applicable'), (8, 'No co-applicant');
+INSERT INTO denial_reason VALUES (1, 'Debt-to-income ratio'), (2, 'Employment history'), (3, 'Credit history'), (4, 'Collateral'), (5, 'Insufficient cash (downpayment, closing costs)'), (6, 'Unverifiable information'), (7, 'Credit application incomplete'), (8, 'Mortgage insurance denied'), (9, 'Other');
+INSERT INTO purchaser_type VALUES (0, 'Loan was not originated or was not sold in calendar year covered by register'), (1, 'Fannie Mae (FNMA)'), (2, 'Ginnie Mae (GNMA)'), (3, 'Freddie Mac (FHLMC)'), (4, 'Farmer Mac (FAMC)'), (5, 'Private securitization'), (6, 'Commercial bank, savings bank or savings association'), (7, 'Life insurance company, credit union, mortgage bank, or finance company'), (8, 'Affiliate institution'), (9, 'Other type of purchaser');
+INSERT INTO lien_status VALUES (1, 'Secured by a first lien'), (2, 'Secured by a subordinate lien'), (3, 'Not secured by a lien'), (4, 'Not applicable');
+INSERT INTO hoepa_status VALUES (1, 'HOEPA loan'), (2, 'Not a HOEPA loan');
+INSERT INTO agency VALUES (1, 'OCC', 'Office of the Comptroller of the Currency'), (2, 'FRS', 'Federal Reserve System'), (3, 'FDIC', 'Federal Deposit Insurance Corporation'), (5, 'NCUA', 'National Credit Union Administration'), (7, 'HUD', 'Department of Housing and Urban Development'), (9, 'CFPB', 'Consumer Financial Protection Bureau');
+INSERT INTO county VALUES (34, 1, 'Atlantic County'), (34, 3, 'Bergen County'), (34, 5, 'Burlington County'), (34, 7, 'Camden County'), (34, 9, 'Cape May County'), (34, 11, 'Cumberland County'), (34, 13, 'Essex County'), (34, 15, 'Gloucester County'), (34, 17, 'Hudson County'), (34, 19, 'Hunterdon County'), (34, 21, 'Mercer County'), (34, 23, 'Middlesex County'), (34, 25, 'Monmouth County'), (34, 27, 'Morris County'), (34, 29, 'Ocean County'), (34, 31, 'Passaic County'), (34, 33, 'Salem County'), (34, 35, 'Somerset County'), (34, 37, 'Sussex County'), (34, 39, 'Union County'), (34, 41, 'Warren County');
+INSERT INTO msamd VALUES (10900, 'Allentown, Bethlehem, Easton - PA, NJ'), (12100, 'Atlantic City, Hammonton - NJ'), (15804, 'Camden - NJ'), (35084, 'Newark - NJ, PA'), (35614, 'New York, Jersey City, White Plains - NY, NJ'), (36140, 'Ocean City - NJ'), (45940, 'Trenton - NJ'), (47220, 'Vineland, Bridgeton - NJ'), (48864, 'Wilmington - DE, MD, NJ');
+
+### Examples
+Question: How many applications were denied?
+SELECT COUNT(*) FROM application a WHERE a.action_taken = 3;
+Question: What is the average loan amount of VA-guaranteed loans in Camden County?
+SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s FROM application a JOIN location l ON l.location_id = a.location_id WHERE a.loan_type = 3 AND l.county_code = 7;
+Question: What percentage of applications were for home improvement?
+SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE a.loan_purpose = 2) / COUNT(*), 2) AS pct_home_improvement FROM application a;
+Question: How many applications from male applicants were approved but not accepted?
+SELECT COUNT(*) FROM application a WHERE a.applicant_sex = 1 AND a.action_taken = 2;
+Question: How many applications have a Black or African American applicant?
+SELECT COUNT(DISTINCT ar.sequence_number) FROM applicant_race ar WHERE ar.race = 3;
+Question: Which applicant race is listed most often?
+SELECT r.race_name, COUNT(*) AS applications FROM applicant_race ar JOIN race r ON r.race = ar.race GROUP BY r.race_name ORDER BY applications DESC LIMIT 1;
+Question: What is the average loan amount in each county?
+SELECT c.county_name, ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s FROM application a JOIN location l ON l.location_id = a.location_id JOIN county c ON c.state_code = l.state_code AND c.county_code = l.county_code GROUP BY c.county_name ORDER BY avg_loan_000s DESC;
+
+### Question
+{question}

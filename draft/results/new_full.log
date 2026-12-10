@@ -1,0 +1,70 @@
+Loading /home/claude/p3/models/Phi-4-mini-instruct-Q4_K_M.gguf
+
+[total] PASS  (1 tries, 73.9 s)
+  SQL: SELECT COUNT(*) FROM application;
+  A: There are a total of 349,563 mortgage applications in New Jersey for the year 2017.
+
+[avg_loan] PASS  (1 tries, 82.7 s)
+  SQL: SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s FROM application a;
+  A: The average loan amount for 2017 New Jersey mortgage applications was $299,930.
+
+[purpose_max] FAIL  (3 tries, 159.8 s)
+  SQL: None
+  A: Could not get a working SQL query after 3 tries. Last error: column lp.loan_purpose_id does not exist
+LINE 1: ...cation a JOIN loan_purpose lp ON a.loan_purpose = lp.loan_pu...
+                                                             ^
+HINT:  Perhaps you meant to reference the column "lp.loan_purpose".
+
+[denied_income] FAIL  (1 tries, 30.1 s)
+  SQL: SELECT ROUND(AVG(a.applicant_income_000s), 2) AS avg_applicant_income FROM application a JOIN application_denial_reason adr ON a.sequence_number = adr.sequence_number WHERE a.action_taken = 3;
+  A: The average applicant income for denied applications in 2017 New Jersey was $126,790.
+
+[county_max_loan] PASS  (1 tries, 114.6 s)
+  SQL: SELECT c.county_name, ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s FROM application a JOIN location l ON l.location_id = a.location_id JOIN county c ON c.state_code = l.state_code AND c.county_code = l.county_code GROUP BY c.county_name ORDER BY avg_loan_000s DESC LIMIT 1;
+  A: Hudson County has the highest average loan amount at $475,770.
+
+[essex_improve] PASS  (1 tries, 84.8 s)
+  SQL: SELECT COUNT(*) FROM application a JOIN location l ON l.location_id = a.location_id WHERE a.loan_purpose = 2 AND l.county_code = 13;
+  A: There were 1,621 home improvement loans in Essex County.
+
+[second_denial] PASS  (1 tries, 101.5 s)
+  SQL: SELECT d.denial_reason_name, COUNT(*) AS applications FROM application_denial_reason adr JOIN denial_reason d ON d.denial_reason = adr.denial_reason GROUP BY d.denial_reason_name ORDER BY COUNT(*) DESC LIMIT 1 OFFSET 1;
+  A: The second most common denial reason for mortgage applications in 2017 New Jersey was due to Credit History, with a total of 10,696 applications.
+
+[income_200] PASS  (1 tries, 80.1 s)
+  SQL: SELECT COUNT(*) FROM application a WHERE applicant_income_000s > 200;
+  A: There were 45,495 applicants with an income greater than $200,000.
+
+[male_pct] PASS  (1 tries, 88.6 s)
+  SQL: SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE a.applicant_sex = 1) / COUNT(*), 2) AS pct_male_applicants FROM application a;
+  A: 56.01% of applicants are male.
+
+[fha_denied] PASS  (1 tries, 91.8 s)
+  SQL: SELECT COUNT(*) FROM application a JOIN loan_type lt ON a.loan_type = lt.loan_type WHERE lt.loan_type_name = 'FHA-insured' AND a.action_taken = 3;
+  A: There were 9,418 FHA-insured loan applications denied in New Jersey for the year 2017.
+
+[multifamily] PASS  (1 tries, 78.6 s)
+  SQL: SELECT COUNT(*) FROM application a JOIN property_type pt ON a.property_type = pt.property_type WHERE pt.property_type_name = 'Multifamily dwelling';
+  A: There were 1,540 applications for multifamily dwellings.
+
+[loan_by_race] PASS  (1 tries, 92.2 s)
+  SQL: SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s FROM application a JOIN applicant_race ar ON a.sequence_number = ar.sequence_number WHERE ar.race = 5;
+  A: The average loan amount for White applicants in 2017 New Jersey mortgage applications was $276,140.
+
+[min_income] PASS  (1 tries, 76.7 s)
+  SQL: SELECT MIN(a.applicant_income_000s) FROM application a;
+  A: The lowest applicant income was $1,000.
+
+[most_purpose] FAIL  (3 tries, 117.1 s)
+  SQL: None
+  A: Could not get a working SQL query after 3 tries. Last error: column lp.loan_purpose_id does not exist
+LINE 1: ...cation a JOIN loan_purpose lp ON a.loan_purpose = lp.loan_pu...
+                                                             ^
+HINT:  Perhaps you meant to reference the column "lp.loan_purpose".
+
+[agency_deny_rate] FAIL  (3 tries, 103.5 s)
+  SQL: SELECT ag.agency_name, ROUND(100.0 * COUNT(*) FILTER (WHERE adr.denial_reason IS NOT NULL) / COUNT(*), 2) AS denial_rate FROM application a JOIN agency ag ON a.agency_code = ag.agency_code LEFT JOIN application_denial_reason adr ON a.sequence_number = adr.sequence_number GROUP BY ag.agency_name ORDER BY denial_rate DESC LIMIT 1;
+  A: The Consumer Financial Protection Bureau has the highest denial rate at 19.23%.
+
+11 / 15 correct
+wrote results/new_full.json

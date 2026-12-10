@@ -1,0 +1,331 @@
+{
+  "model": "Phi-4-mini-instruct-Q4_K_M.gguf",
+  "n_ctx": 4096,
+  "items": [
+    {
+      "id": "hint1",
+      "question": "How many mortgages have a loan value greater than the applicant income?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE loan_amount_000s > applicant_income_000s;",
+      "expect": {
+        "number": 260878
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a WHERE a.loan_amount_000s > a.applicant_income_000s;\n",
+      "sql": "SELECT COUNT(*) FROM application a WHERE a.loan_amount_000s > a.applicant_income_000s;",
+      "extract_error": null,
+      "seconds": 29.6,
+      "prompt_tokens": 1229,
+      "result": {
+        "ok": true,
+        "columns": [
+          "count"
+        ],
+        "rows": [
+          [
+            260878
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true,
+      "answer": "There were 260,878 mortgage applications in 2017 New Jersey where the loan amount was greater than the applicant's income."
+    },
+    {
+      "id": "hint2",
+      "question": "What is the average income of owner occupied applications?",
+      "reference_sql": "SELECT ROUND(AVG(a.applicant_income_000s), 2) FROM application a JOIN owner_occupancy o ON o.owner_occupancy = a.owner_occupancy WHERE o.owner_occupancy_name = 'Owner-occupied as a principal dwelling';",
+      "expect": {
+        "number": 159.58,
+        "tolerance": 0.01
+      },
+      "llm_output": "SELECT ROUND(AVG(a.applicant_income_000s), 2) AS avg_owner_occupied_income FROM application a JOIN owner_occupancy o ON a.owner_occupancy = o.owner_occupancy WHERE o.owner_occupancy_name = 'Owner-occupied as a principal dwelling';\n",
+      "sql": "SELECT ROUND(AVG(a.applicant_income_000s), 2) AS avg_owner_occupied_income FROM application a JOIN owner_occupancy o ON a.owner_occupancy = o.owner_occupancy WHERE o.owner_occupancy_name = 'Owner-occupied as a principal dwelling';",
+      "extract_error": null,
+      "seconds": 21.6,
+      "prompt_tokens": 1226,
+      "result": {
+        "ok": true,
+        "columns": [
+          "avg_owner_occupied_income"
+        ],
+        "rows": [
+          [
+            159.58
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true,
+      "answer": "The average income for owner-occupied applications in 2017 New Jersey was $159,580."
+    },
+    {
+      "id": "hint3",
+      "question": "What is the most common loan denial reason?",
+      "reference_sql": "SELECT d.denial_reason_name, COUNT(*) FROM application_denial_reason ad JOIN denial_reason d ON d.denial_reason = ad.denial_reason GROUP BY d.denial_reason_name ORDER BY COUNT(*) DESC LIMIT 1;",
+      "expect": {
+        "text": "Debt-to-income ratio"
+      },
+      "llm_output": "SELECT d.denial_reason_name, COUNT(*) AS applications FROM application_denial_reason ard JOIN denial_reason d ON d.denial_reason = ard.denial_reason GROUP BY d.denial_reason_name ORDER BY applications DESC LIMIT 1;\n",
+      "sql": "SELECT d.denial_reason_name, COUNT(*) AS applications FROM application_denial_reason ard JOIN denial_reason d ON d.denial_reason = ard.denial_reason GROUP BY d.denial_reason_name ORDER BY applications DESC LIMIT 1;",
+      "extract_error": null,
+      "seconds": 16.3,
+      "prompt_tokens": 1225,
+      "result": {
+        "ok": true,
+        "columns": [
+          "denial_reason_name",
+          "applications"
+        ],
+        "rows": [
+          [
+            "Debt-to-income ratio",
+            11821
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true,
+      "answer": "The most common loan denial reason in 2017 New Jersey mortgage applications was due to a high debt-to-income ratio, with 11,821 applications being denied for this reason."
+    },
+    {
+      "id": "denied",
+      "question": "How many applications were denied by the financial institution?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE action_taken = 3;",
+      "expect": {
+        "number": 49214
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a JOIN action_taken t ON t.action_taken = a.action_taken WHERE t.action_taken_name = 'Application denied by financial institution';\n",
+      "sql": "SELECT COUNT(*) FROM application a JOIN action_taken t ON t.action_taken = a.action_taken WHERE t.action_taken_name = 'Application denied by financial institution';",
+      "extract_error": null,
+      "seconds": 11.3,
+      "prompt_tokens": 1226,
+      "result": {
+        "ok": true,
+        "columns": [
+          "count"
+        ],
+        "rows": [
+          [
+            49214
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true,
+      "answer": "There were 49,214 applications denied by the financial institution."
+    },
+    {
+      "id": "county",
+      "question": "Which county has the most applications?",
+      "reference_sql": "SELECT c.county_name, COUNT(*) FROM application a JOIN location l ON l.location_id = a.location_id JOIN county c ON c.state_code = l.state_code AND c.county_code = l.county_code GROUP BY c.county_name ORDER BY COUNT(*) DESC LIMIT 1;",
+      "expect": {
+        "text": "Bergen County"
+      },
+      "llm_output": "SELECT c.county_name, COUNT(*) AS application_count\nFROM location l JOIN county c ON l.state_code = c.state_code AND l.county_code = c.county_code\nJOIN application a ON l.location_id = a.location_id\nGROUP BY c.county_name\nORDER BY application_count DESC\nLIMIT 1;\n",
+      "sql": "SELECT c.county_name, COUNT(*) AS application_count FROM location l JOIN county c ON l.state_code = c.state_code AND l.county_code = c.county_code JOIN application a ON l.location_id = a.location_id GROUP BY c.county_name ORDER BY application_count DESC LIMIT 1;",
+      "extract_error": null,
+      "seconds": 20.2,
+      "prompt_tokens": 1223,
+      "result": {
+        "ok": true,
+        "columns": [
+          "county_name",
+          "application_count"
+        ],
+        "rows": [
+          [
+            "Bergen County",
+            32248
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true,
+      "answer": "Bergen County has the most applications with a total of 32,248."
+    },
+    {
+      "id": "refi",
+      "question": "How many applications were for refinancing?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE loan_purpose = 3;",
+      "expect": {
+        "number": 139078
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a JOIN loan_purpose lp ON lp.loan_purpose = a.loan_purpose WHERE lp.loan_purpose_name = 'Refinancing';\n",
+      "sql": "SELECT COUNT(*) FROM application a JOIN loan_purpose lp ON lp.loan_purpose = a.loan_purpose WHERE lp.loan_purpose_name = 'Refinancing';",
+      "extract_error": null,
+      "seconds": 10.2,
+      "prompt_tokens": 1223,
+      "result": {
+        "ok": true,
+        "columns": [
+          "count"
+        ],
+        "rows": [
+          [
+            139078
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true,
+      "answer": "There were 139,078 applications for refinancing in New Jersey in 2017."
+    },
+    {
+      "id": "fha",
+      "question": "What is the average loan amount for FHA-insured loans?",
+      "reference_sql": "SELECT ROUND(AVG(loan_amount_000s), 2) FROM application WHERE loan_type = 2;",
+      "expect": {
+        "number": 243.65,
+        "tolerance": 0.01
+      },
+      "llm_output": "SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_fha_loan_000s FROM application a JOIN loan_type lt ON lt.loan_type = a.loan_type WHERE lt.loan_type_name = 'FHA-insured';\n",
+      "sql": "SELECT ROUND(AVG(a.loan_amount_000s), 2) AS avg_fha_loan_000s FROM application a JOIN loan_type lt ON lt.loan_type = a.loan_type WHERE lt.loan_type_name = 'FHA-insured';",
+      "extract_error": null,
+      "seconds": 15.2,
+      "prompt_tokens": 1228,
+      "result": {
+        "ok": true,
+        "columns": [
+          "avg_fha_loan_000s"
+        ],
+        "rows": [
+          [
+            243.65
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true,
+      "answer": "The average loan amount for FHA-insured loans in 2017 New Jersey was $243,650."
+    },
+    {
+      "id": "female",
+      "question": "How many applicants are female?",
+      "reference_sql": "SELECT COUNT(*) FROM application WHERE applicant_sex = 2;",
+      "expect": {
+        "number": 88943
+      },
+      "llm_output": "SELECT COUNT(*) FROM application a JOIN sex s ON s.sex = a.applicant_sex WHERE s.sex_name = 'Female';\n",
+      "sql": "SELECT COUNT(*) FROM application a JOIN sex s ON s.sex = a.applicant_sex WHERE s.sex_name = 'Female';",
+      "extract_error": null,
+      "seconds": 9.2,
+      "prompt_tokens": 1222,
+      "result": {
+        "ok": true,
+        "columns": [
+          "count"
+        ],
+        "rows": [
+          [
+            88943
+          ]
+        ],
+        "row_count": 1,
+        "truncated": false
+      },
+      "correct": true,
+      "answer": "There were 88,943 female applicants."
+    },
+    {
+      "id": "agency",
+      "question": "How many applications did each agency receive?",
+      "reference_sql": "SELECT ag.agency_abbr, COUNT(*) FROM application a JOIN agency ag ON ag.agency_code = a.agency_code GROUP BY ag.agency_abbr ORDER BY COUNT(*) DESC;",
+      "expect": {
+        "number": 196440
+      },
+      "llm_output": "SELECT ag.agency_name, COUNT(*) AS applications_count FROM application a JOIN agency ag ON a.agency_code = ag.agency_code GROUP BY ag.agency_name;\n",
+      "sql": "SELECT ag.agency_name, COUNT(*) AS applications_count FROM application a JOIN agency ag ON a.agency_code = ag.agency_code GROUP BY ag.agency_name;",
+      "extract_error": null,
+      "seconds": 12.4,
+      "prompt_tokens": 1224,
+      "result": {
+        "ok": true,
+        "columns": [
+          "agency_name",
+          "applications_count"
+        ],
+        "rows": [
+          [
+            "Consumer Financial Protection Bureau",
+            113439
+          ],
+          [
+            "Department of Housing and Urban Development",
+            196440
+          ],
+          [
+            "Federal Deposit Insurance Corporation",
+            19080
+          ],
+          [
+            "Federal Reserve System",
+            2498
+          ],
+          [
+            "National Credit Union Administration",
+            10595
+          ],
+          [
+            "Office of the Comptroller of the Currency",
+            7511
+          ]
+        ],
+        "row_count": 6,
+        "truncated": false
+      },
+      "correct": true,
+      "answer": "The Consumer Financial Protection Bureau received 113,439 applications. The Department of Housing and Urban Development received the most with 196,440 applications. The Office of the Comptroller of the Currency had 7,511 applications."
+    },
+    {
+      "id": "byloantype",
+      "question": "What is the average loan amount for each loan type?",
+      "reference_sql": "SELECT lt.loan_type_name, ROUND(AVG(a.loan_amount_000s), 2) FROM application a JOIN loan_type lt ON lt.loan_type = a.loan_type GROUP BY lt.loan_type_name ORDER BY 2 DESC;",
+      "expect": {
+        "number": 321.07,
+        "tolerance": 0.01
+      },
+      "llm_output": "SELECT lt.loan_type_name, ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s FROM application a JOIN loan_type lt ON lt.loan_type = a.loan_type GROUP BY lt.loan_type_name ORDER BY avg_loan_000s DESC;\n",
+      "sql": "SELECT lt.loan_type_name, ROUND(AVG(a.loan_amount_000s), 2) AS avg_loan_000s FROM application a JOIN loan_type lt ON lt.loan_type = a.loan_type GROUP BY lt.loan_type_name ORDER BY avg_loan_000s DESC;",
+      "extract_error": null,
+      "seconds": 20.7,
+      "prompt_tokens": 1227,
+      "result": {
+        "ok": true,
+        "columns": [
+          "loan_type_name",
+          "avg_loan_000s"
+        ],
+        "rows": [
+          [
+            "Conventional",
+            321.07
+          ],
+          [
+            "VA-guaranteed",
+            272.34
+          ],
+          [
+            "FHA-insured",
+            243.65
+          ],
+          [
+            "FSA/RHS-guaranteed",
+            173.7
+          ]
+        ],
+        "row_count": 4,
+        "truncated": false
+      },
+      "correct": true,
+      "answer": "The average loan amount for VA-guaranteed loans is $272,340. For FHA-insured loans, it's $243,650. Conventional loans have an average of $321,070, and FSA/RHS-guaranteed loans are at $173,700 on average."
+    }
+  ],
+  "passed": 10,
+  "total": 10
+}
