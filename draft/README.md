@@ -143,6 +143,8 @@ Other options: `--model PATH` (another .gguf, e.g. Qwen), `--n-ctx` (default 409
 context (the assignment allows more than 2048). Listing every lookup code in the prompt was
 the single biggest accuracy gain (see Challenges).
 
+The tables are loaded in the pc898 database; to use it, run with PGDATABASE=pc898.
+
 ### Tests
 
 ```bash
