@@ -15,7 +15,7 @@ the result in plain English.
   `database_llm.py`, the prompt files, the web frontend, the tests and evaluation, the iLab
   setup and the video. AI assistance (Claude) was used and is cited below; all chat transcripts
   are included in `transcripts/`.
-- **Will O'Keefe:** Set up repository and invited all collaborators. Generated a prompt txt file for the LLM made of prompts related to the database, wrote code in order to establish the SSH tunnel. Wrote code to create a normalized database to use in the project. Tested the project and frontend.
+- **Will O'Keefe:** Set up repository and invited all collaborators. Generated a prompt txt file for the LLM made of prompts related to the database, wrote code in order to establish the SSH tunnel. Wrote code to create a normalized database to use in the project. Tested the project and frontend. Uploaded Claude transcripts for database code, prompt files, and ssh code with paramiko.
 - **Taki, Sai Deepak Guddanti:** _[fill in, or write "did not contribute to this
   submission"]_
 
