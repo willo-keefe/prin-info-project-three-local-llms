@@ -2,8 +2,9 @@
 
 AI use was allowed for this project if cited. These are all the chats used to build Project 3:
 
-1. **"CS336 Project 3 - Prompt notes final.pdf"** - Project 2 design, then the first Project 3 build
+1. **CS336 Project 3 - Prompt notes final.pdf** - Project 2 design, then the first Project 3 build
    (ilab_script.py, database_llm.py, prompts, frontend, tests).
 2. **Second chat ("Continue CS336 Project 3 from claude/project3_handoff.md ...")** - installing,
    downloading Phi-4-mini, tuning the prompt against 37 test questions, the non-LLM repairs,
    the README, and the iLab / Mac setup and full SSH run.
+3. **Project 3 frontend commit and push** - Claude.pdf: full transcript of chat 3, exported at 7:32 PM on Dec 10. The pasted handoff notes at the start appear only as "Pasted text.txt", because the export doesn't include attachment contents. The last few messages after the export (checking that the transcript PDF was complete) aren't included, since each export can only capture the conversation up to that point.
