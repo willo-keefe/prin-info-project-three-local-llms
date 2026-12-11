@@ -234,6 +234,39 @@ class TestPipeline(unittest.TestCase):
         self.assertNotIn("$", dl.rows_for_prompt(["name", "applications"], [["x", 7]],
                                                  sql="SELECT name, COUNT(*) AS applications, MAX(loan_amount_000s) FROM t"))
 
+    def test_record_marks_dollar_columns(self):
+        llm = FakeLLM(["SELECT ROUND(AVG(applicant_income_000s), 2) FROM application;"])
+        runner = FakeRunner([{"ok": True, "columns": ["round"], "rows": [[159.58]], "row_count": 1}])
+        self.assertEqual(dl.Assistant(llm, runner).ask("avg income?")["dollar_columns"], [0])
+
+    def test_lint_subquery_column_from_wrong_table(self):
+        # seen with a fresh question: "Ocean County" confused with the Ocean City metro area;
+        # msamd has no county_code, so PostgreSQL used the outer l.county_code and returned the state average
+        prompt = dl.read_file(dl.SQL_PROMPT_FILE)
+        bad = ("SELECT ROUND(AVG(a.loan_amount_000s), 2) FROM application a JOIN location l ON l.location_id = "
+               "a.location_id WHERE l.county_code = (SELECT county_code FROM msamd WHERE msamd_name = 'Ocean City - NJ');")
+        self.assertIn("table msamd has no column county_code", dl.lint_sql(bad, prompt))
+        ok = ("SELECT COUNT(*) FROM application WHERE sequence_number IN "
+              "(SELECT sequence_number FROM applicant_race WHERE race = 3);")
+        self.assertIsNone(dl.lint_sql(ok, prompt))
+        self.assertIsNone(dl.lint_sql(bad))            # without the schema the check is skipped
+
+    def test_fix_name_filter(self):
+        sql = "SELECT SUM(a.loan_amount_000s) FROM application a JOIN purchaser_type pt ON a.purchaser_type = pt.purchaser_type WHERE pt.purchaser_type_name = 'Ginnie Mae';"
+        self.assertIn("pt.purchaser_type_name ILIKE '%Ginnie Mae%'", dl.fix_name_filter(sql))
+        self.assertIsNone(dl.fix_name_filter("SELECT COUNT(*) FROM application WHERE loan_type = 2;"))
+
+    def test_empty_result_retries_with_partial_name_match(self):
+        sql = "SELECT SUM(a.loan_amount_000s) FROM application a JOIN purchaser_type pt ON pt.purchaser_type = a.purchaser_type WHERE pt.purchaser_type_name = 'GNMA';"
+        llm = FakeLLM([sql, sql, sql], answer="About $9.2 billion.")
+        runner = FakeRunner([{"ok": True, "columns": ["sum"], "rows": [[None]], "row_count": 1},
+                             {"ok": True, "columns": ["sum"], "rows": [[9245439]], "row_count": 1}])
+        rec = dl.Assistant(llm, runner).ask("Total sold to Ginnie Mae?")
+        self.assertIsNone(rec["error"])
+        self.assertIn("ILIKE '%GNMA%'", rec["sql"])
+        self.assertEqual(rec["result"]["rows"], [[9245439]])
+        self.assertEqual(len(llm.calls), 2)          # one SQL call (the repair needs no LLM) + the answer
+
     def test_lint_sql(self):
         bad = ("SELECT ROUND(AVG(a.applicant_income_000s), 2) FROM application a JOIN application_denial_reason adr "
                "ON a.sequence_number = adr.sequence_number WHERE a.action_taken = 3;")
@@ -380,6 +413,14 @@ class TestWeb(unittest.TestCase):
         self.assertIn(b"Debug view", r.data)
         self.assertEqual(self.client.get("/api/status").get_json()["model"], "fake-llm")
 
+    def test_progress(self):
+        info = self.client.get("/api/progress").get_json()
+        self.assertFalse(info["busy"])
+        self.client.post("/api/ask", json={"question": "How many?"})
+        info = self.client.get("/api/progress").get_json()
+        self.assertEqual((info["busy"], info["stage"], info["question"]), (False, "done", "How many?"))
+        self.assertEqual(self.client.post("/api/ask", json={"question": 5}).status_code, 400)
+
     def test_ask(self):
         r = self.client.post("/api/ask", json={"question": "How many?"})
         data = r.get_json()
@@ -387,6 +428,7 @@ class TestWeb(unittest.TestCase):
         self.assertEqual(data["sql"], "SELECT COUNT(*) FROM application;")
         self.assertEqual(data["result"]["rows"], [[42]])
         self.assertEqual(data["answer"], "It is 42.")
+        self.assertEqual(data["dollar_columns"], [])
         self.assertEqual(self.client.post("/api/ask", json={"question": "  "}).status_code, 400)
 
 

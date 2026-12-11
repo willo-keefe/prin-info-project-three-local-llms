@@ -1,0 +1,101 @@
+[
+ {
+  "id": "va_count",
+  "question": "How many VA-guaranteed loan applications are there?",
+  "reference_sql": "SELECT COUNT(*) FROM application WHERE loan_type = 3;",
+  "expect": {
+   "number": 15845
+  }
+ },
+ {
+  "id": "withdrawn",
+  "question": "How many applications were withdrawn by the applicant?",
+  "reference_sql": "SELECT COUNT(*) FROM application WHERE action_taken = 4;",
+  "expect": {
+   "number": 48680
+  }
+ },
+ {
+  "id": "ocean_avg_loan",
+  "question": "What is the average loan amount in Ocean County?",
+  "reference_sql": "SELECT ROUND(AVG(a.loan_amount_000s),2) FROM application a JOIN location l USING(location_id) WHERE l.county_code = 29;",
+  "expect": {
+   "number": 261.1,
+   "tolerance": 0.01
+  }
+ },
+ {
+  "id": "fewest_county",
+  "question": "Which county had the fewest applications?",
+  "reference_sql": "SELECT c.county_name FROM application a JOIN location l USING(location_id) JOIN county c ON c.state_code=l.state_code AND c.county_code=l.county_code GROUP BY 1 ORDER BY COUNT(*) ASC LIMIT 1;",
+  "expect": {
+   "text": "Salem County"
+  }
+ },
+ {
+  "id": "preapproval_req",
+  "question": "How many applicants requested preapproval?",
+  "reference_sql": "SELECT COUNT(*) FROM application WHERE preapproval = 1;",
+  "expect": {
+   "number": 4734
+  }
+ },
+ {
+  "id": "black_denied",
+  "question": "How many applications with a Black or African American applicant were denied?",
+  "reference_sql": "SELECT COUNT(*) FROM application WHERE action_taken = 3 AND sequence_number IN (SELECT sequence_number FROM applicant_race WHERE race = 3);",
+  "expect": {
+   "number": 5855
+  }
+ },
+ {
+  "id": "female_avg_income",
+  "question": "What is the average income of female applicants?",
+  "reference_sql": "SELECT ROUND(AVG(applicant_income_000s),2) FROM application WHERE applicant_sex = 2;",
+  "expect": {
+   "number": 204.96,
+   "tolerance": 0.01
+  }
+ },
+ {
+  "id": "subordinate_lien",
+  "question": "How many loans are secured by a subordinate lien?",
+  "reference_sql": "SELECT COUNT(*) FROM application WHERE lien_status = 2;",
+  "expect": {
+   "number": 10608
+  }
+ },
+ {
+  "id": "refi_orig_pct",
+  "question": "What percentage of refinancing applications were originated?",
+  "reference_sql": "SELECT ROUND(100.0*COUNT(*) FILTER (WHERE action_taken=1)/COUNT(*),2) FROM application WHERE loan_purpose = 3;",
+  "expect": {
+   "number": 42.13,
+   "tolerance": 0.01
+  }
+ },
+ {
+  "id": "ginnie_total",
+  "question": "What is the total loan amount of loans sold to Ginnie Mae?",
+  "reference_sql": "SELECT SUM(loan_amount_000s) FROM application WHERE purchaser_type = 2;",
+  "expect": {
+   "number": 9245439
+  }
+ },
+ {
+  "id": "trenton_count",
+  "question": "How many applications came from the Trenton metro area?",
+  "reference_sql": "SELECT COUNT(*) FROM application a JOIN location l USING(location_id) WHERE l.msamd = 45940;",
+  "expect": {
+   "number": 11939
+  }
+ },
+ {
+  "id": "hoepa",
+  "question": "How many HOEPA loans are there?",
+  "reference_sql": "SELECT COUNT(*) FROM application WHERE hoepa_status = 1;",
+  "expect": {
+   "number": 26
+  }
+ }
+]

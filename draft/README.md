@@ -15,7 +15,7 @@ the result in plain English.
   `database_llm.py`, the prompt files, the web frontend, the tests and evaluation, the iLab
   setup and the video. AI assistance (Claude) was used and is cited below; all chat transcripts
   are included in `transcripts/`.
-- **Will O'Keefe:** Set up repository and invited all collaborators. Generated a prompt txt file for the LLM made of prompts related to the database, wrote code in order to establish the SSH tunnel. Wrote code to create a normalized database to use in the project. Tested the project and frontend.
+- **Will O'Keefe:** Set up repository and invited all collaborators. Generated a prompt txt file for the LLM made of prompts related to the database, wrote code in order to establish the SSH tunnel. Wrote code to create a normalized database to use in the project. Tested the project and frontend. Uploaded Claude transcripts for database code, prompt files, and ssh code with paramiko.
 - **Taki, Sai Deepak Guddanti:** _[fill in, or write "did not contribute to this
   submission"]_
 
@@ -29,8 +29,9 @@ the result in plain English.
 | `prompts/prompt_answer.txt` | laptop | Second prompt: question + SQL query + query results, asking the LLM to answer in plain English. |
 | `frontend/index.html` | laptop | Web frontend (extra credit). |
 | `sql/import.sql`, `sql/normalize.sql` | iLab | Project 1 import and Project 2 normalization scripts that create the database. |
-| `tests/test_offline.py` | anywhere | 35 unit tests (SQL extraction, validation, retry logic, prompts, web API, real database queries). |
-| `tests/run_eval.py`, `tests/test_questions*.json` | laptop | Evaluation: 10 tuning + 12 holdout + 15 new questions with reference answers. |
+| `tests/test_offline.py` | anywhere | 40 unit tests (SQL extraction, validation, retry logic, prompts, web API, real database queries). |
+| `tests/test_frontend.py` | laptop | 14 browser tests of the web frontend in a real Chromium (Playwright), with a scripted LLM and database. |
+| `tests/run_eval.py`, `tests/test_questions*.json` | laptop | Evaluation: 10 tuning + 12 holdout + 15 new + 12 fresh questions with reference answers. |
 | `results/` | | Saved evaluation runs (model SQL, scores, answers). |
 
 ## How it works
@@ -150,6 +151,7 @@ The tables are loaded in the pc898 database; to use it, run with PGDATABASE=pc89
 ```bash
 python3 tests/test_offline.py                      # no model or database needed
 HMDA_TEST_DB=hmda python3 tests/test_offline.py    # also runs queries on a local PostgreSQL copy named hmda
+python3 tests/test_frontend.py                     # browser tests (pip install playwright; python3 -m playwright install chromium)
 python3 tests/run_eval.py full --out results/eval_full.json      # all 10 questions through iLab
 ```
 
@@ -169,6 +171,15 @@ Development tests (cloud test machine, local copy of the database):
 | 10 tuning questions (`tests/test_questions.json`), incl. the 3 hint questions | **10 / 10**, all on the first try | The "denied" question is covered by one of the prompt's examples. |
 | 12 holdout questions (`tests/test_questions_holdout.json`), never used as examples | **12 / 12** | 11 on the first try, 1 after an automatic repair. |
 | 15 harder new questions (`tests/test_questions_new.json`): second most common denial reason, denial rate by agency, average loan for White applicants, etc. | **15 / 15** | 9 on the first try; the rest fixed by the retry step and automatic repairs. The first full run, before the repairs, got 11 / 15. |
+| 12 fresh questions (`tests/test_questions_fresh.json`), written after all tuning and never used to tune the prompt | **8 / 12** | Misses: a percentage of a subgroup computed over all applications; "sold to Ginnie Mae" and "HOEPA loans" mapped to the wrong column; "Ocean County" confused with the Ocean City metro area (`results/eval_fresh_cloud.json`). |
+
+What the fresh questions taught us: three extra prompt rules fixed the Ocean County question but
+broke hint question 3, so they were rejected (`results/prompt_sql_v10_rejected.txt`) and the tested
+prompt was kept. Two non-LLM checks were added instead: `lint_sql` now rejects a subquery that
+selects a column its table does not have (PostgreSQL silently uses the outer query's column, which
+returned the statewide average for Ocean County with no error), and an empty result that filtered
+on a lookup name with `=` is retried with a partial match (`ILIKE '%Ginnie Mae%'`). Neither changes
+any query that already worked.
 
 The three hint questions: 260,878 mortgages with a loan value greater than the applicant
 income; owner-occupied average income $159,580; most common denial reason "Debt-to-income
@@ -191,13 +202,29 @@ How the prompt developed (first-try SQL accuracy on the 12 holdout questions):
 
 `python3 database_llm.py --web`, then open http://127.0.0.1:5000.
 
-- Text box for the question, with example questions to click.
-- **History sidebar** to go back to any earlier question and its answer.
-- **LLM summary** card with the plain-English answer.
-- **Interactive table**: click a header to sort, filter box, pages, CSV download, modern dark look.
-- **Debug toggle**: separate boxes for the original question, the SQL query, the database result
-  (JSON), the LLM's SQL output for each attempt (with its prompt), the LLM answer with the
-  second prompt, and timings.
+- **Question box** with example questions to click; Enter asks, Shift+Enter adds a line.
+- **Live progress:** the three real steps (write SQL with the LLM, run it on iLab, summarize) light
+  up as the server reaches them (`/api/progress`), with the attempt number when a query is being
+  retried or automatically repaired, and a running timer.
+- **History sidebar** to go back to any earlier question; the browser's Back/Forward buttons
+  and Alt+Up/Down also move through it. History is kept in the browser, so it survives a reload,
+  and can be searched and cleared.
+- **LLM summary** card with the plain-English answer, a large number for single-value results
+  (amounts in thousands are shown in dollars, e.g. 159.58 -> $159,580), the SQL with syntax
+  colouring, copy buttons, "Edit" and "Ask again", and badges for rows, time and attempts.
+- **Interactive table:** click a header to sort (ascending, descending, original order; NULLs
+  last), filter box with highlighted matches, pages with a rows-per-page choice, Download CSV and
+  Copy table (pastes into Excel or Sheets). A note appears when iLab returned only the first rows.
+- **Debug toggle:** separate boxes for the original question, the SQL query, the database result
+  (JSON), the LLM's SQL output for each attempt (with its prompt and auto-repair tags), the LLM
+  answer with the second prompt, and a timing breakdown. Each box has a copy button.
+- **Error states:** a failed question explains what went wrong, shows the last SQL tried and
+  what to try next; a lost connection to the server is reported separately.
+- Light and dark theme, keyboard shortcuts (press `?`), and a phone layout with a slide-out
+  history drawer.
+- Tested in a real browser: `python3 tests/test_frontend.py` (14 tests: answers, progress,
+  sorting/filtering/paging, CSV and clipboard, errors and lost connection, history and Back
+  button, saved history and debug setting, HTML injection, shortcuts, phone layout).
 
 ## Challenges
 

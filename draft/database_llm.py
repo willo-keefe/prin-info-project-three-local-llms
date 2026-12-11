@@ -468,6 +468,16 @@ def fix_multirow_join(sql):
     return out if changed else None
 
 
+_NAME_EQUALS = re.compile(r"\b((?:\w+\.)?\w+_name)\s*=\s*'((?:[^']|'')+)'", re.I)
+
+
+def fix_name_filter(sql):
+    """A query filtered a lookup name with = and found nothing (purchaser_type_name = 'Ginnie Mae',
+    but the stored name is 'Ginnie Mae (GNMA)'). Retry with a case-insensitive partial match."""
+    fixed = _NAME_EQUALS.sub(lambda m: "%s ILIKE '%%%s%%'" % (m.group(1), m.group(2).strip()), sql)
+    return fixed if fixed != sql else None
+
+
 def repair_sql(sql, error, prompt_text, question=""):
     """Try the non-LLM repairs in order; return the repaired query or None."""
     for fix in (lambda: auto_fix_column(sql, error, prompt_text, question),
@@ -482,10 +492,23 @@ def repair_sql(sql, error, prompt_text, question=""):
 _MULTI_ROW_TABLES = ("application_denial_reason", "applicant_race", "co_applicant_race")
 
 
-def lint_sql(sql):
-    """Non-LLM check before running: a join to a table with several rows per application
-    (denial reasons, races) that uses none of its columns only repeats applications and
-    inflates COUNT/AVG/SUM. Returns a message for the LLM, or None."""
+_SUBQUERY_COL = re.compile(r"\(\s*SELECT\s+(?:DISTINCT\s+)?([A-Za-z_]\w*)\s+FROM\s+(\w+)\b", re.I)
+
+
+def lint_sql(sql, prompt_text=None):
+    """Non-LLM checks before running. Returns a message for the LLM, or None.
+    1. A join to a table with several rows per application (denial reasons, races) that uses
+       none of its columns only repeats applications and inflates COUNT/AVG/SUM.
+    2. A subquery like (SELECT county_code FROM msamd ...) whose table has no such column:
+       PostgreSQL silently takes the column from the OUTER query, so the filter matches every
+       row and the answer is wrong without any error."""
+    tables = schema_columns(prompt_text) if prompt_text else {}
+    for col, table in _SUBQUERY_COL.findall(sql):
+        cols = [c.lower() for c in tables.get(table.lower(), [])]
+        if cols and col.lower() not in cols:
+            return ("The subquery (SELECT %s FROM %s ...) is wrong: table %s has no column %s, so it "
+                    "matches every row. Do not use a subquery here; filter by the code number from the "
+                    "INSERT lines instead." % (col, table, table, col))
     for table, alias in re.findall(r"\bJOIN\s+(\w+)(?:\s+AS)?\s+(\w+)", sql, re.I):
         if table.lower() not in _MULTI_ROW_TABLES or alias.upper() in ("ON", "USING", "WHERE"):
             continue
@@ -514,10 +537,20 @@ class Assistant:
     def __init__(self, llm, runner):
         self.llm, self.runner = llm, runner
         self.lock = threading.Lock()   # the web server may get two requests at once
+        self.progress = {"busy": False, "stage": "idle", "attempt": 0, "question": None, "started": None}
+
+    def _stage(self, stage, attempt=0):
+        """Record what the pipeline is doing right now (read by the web frontend's progress bar)."""
+        self.progress = dict(self.progress, stage=stage, attempt=attempt)
 
     def ask(self, question):
         with self.lock:
-            return self._ask(question)
+            self.progress = {"busy": True, "stage": "start", "attempt": 0,
+                             "question": question, "started": time.time()}
+            try:
+                return self._ask(question)
+            finally:
+                self.progress = dict(self.progress, busy=False, stage="done")
 
     def _ask(self, question):
         rec = {"question": question, "attempts": [], "sql": None, "result": None,
@@ -530,12 +563,14 @@ class Assistant:
             step = {"attempt": len(rec["attempts"]) + 1}
             if fixed_sql:
                 sql, fixed_sql = fixed_sql, None
+                self._stage("repair", step["attempt"])
                 step.update(prompt="(automatic repair, no LLM)", prompt_tokens=0,
                             llm_output="(automatic repair) " + sql, llm_seconds=0.0)
             else:
                 if llm_tries == MAX_SQL_ATTEMPTS:
                     break
                 llm_tries += 1
+                self._stage("sql", step["attempt"])
                 prompt = build_sql_prompt(question, previous)
                 t0 = time.time()
                 # First try is deterministic; retries get a little randomness so the model
@@ -554,13 +589,14 @@ class Assistant:
                     previous = (raw or "(empty)", str(e))
                     continue
                 sql = fix_multirow_join(sql) or sql
-                problem = lint_sql(sql)
+                problem = lint_sql(sql, read_file(SQL_PROMPT_FILE))
                 if problem and llm_tries < MAX_SQL_ATTEMPTS:
                     step["sql"], step["error"] = sql, problem
                     rec["attempts"].append(step)
                     previous = (sql, problem)
                     continue
             step["sql"] = sql
+            self._stage("db", step["attempt"])
             t0 = time.time()
             result = self.runner.run(sql)
             step["db_seconds"] = round(time.time() - t0, 1)
@@ -568,6 +604,13 @@ class Assistant:
             if result.get("ok"):
                 rec["sql"], rec["result"] = sql, result
                 empty = looks_empty(result)
+                if empty and auto_fixes < 3:
+                    fixed_sql = fix_name_filter(sql)        # exact name not found: try a partial match
+                    if fixed_sql:
+                        auto_fixes += 1
+                        step["error"] = empty
+                        previous = (sql, empty)
+                        continue
                 if not empty or llm_tries == MAX_SQL_ATTEMPTS:
                     break
                 # The query ran but found nothing (often a wrong value in WHERE): try again,
@@ -590,6 +633,10 @@ class Assistant:
             rec["timings"]["total_seconds"] = round(time.time() - t_start, 1)
             return rec
 
+        # which result columns are amounts in thousands of dollars (the frontend shows them as $)
+        rec["dollar_columns"] = sorted(dollar_columns(rec["result"].get("columns") or [],
+                                                      rec["result"].get("rows") or [], rec["sql"]))
+        self._stage("answer", len(rec["attempts"]))
         answer_prompt = build_answer_prompt(question, rec["sql"], rec["result"])
         t0 = time.time()
         answer, _ = self.llm.generate(answer_prompt, ANSWER_SYSTEM, max_tokens=ANSWER_MAX_TOKENS,
@@ -664,15 +711,22 @@ def run_web(assistant, llm, runner, port):
     def status():
         return jsonify({"model": llm.name, "n_ctx": llm.n_ctx, "host": runner.host})
 
+    @app.get("/api/progress")
+    def progress():
+        info = dict(assistant.progress)
+        info["elapsed"] = round(time.time() - info["started"], 1) if info.get("started") else 0
+        return jsonify(info)
+
     @app.post("/api/ask")
     def ask():
         question = (request.get_json(silent=True) or {}).get("question", "")
-        if not question.strip():
+        if not isinstance(question, str) or not question.strip():
             return jsonify({"error": "Please type a question."}), 400
         try:
             return jsonify(assistant.ask(question))
         except Exception as e:
-            return jsonify({"question": question, "error": "Server error: %s" % e, "attempts": []}), 500
+            return jsonify({"question": question, "error": "Server error: %s" % e, "attempts": [],
+                            "sql": None, "result": None, "answer": None, "timings": {}}), 500
 
     print("\nOpen http://127.0.0.1:%d in your browser. Press Ctrl+C here to stop." % port)
     app.run(host="127.0.0.1", port=port, debug=False, threaded=True)
