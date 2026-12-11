@@ -17,7 +17,7 @@ the result in plain English.
   are included in `transcripts/`.
 - **Will O'Keefe:** Set up repository and invited all collaborators. Generated a prompt txt file for the LLM made of prompts related to the database, wrote code in order to establish the SSH tunnel. Wrote code to create a normalized database to use in the project. Tested the project and frontend. Uploaded Claude transcripts for database code, prompt files, and ssh code with paramiko.
 - **Taki, - _[fill in, or write "did not contribute to this submission"]_
-- **Sai Deepak Guddanti:** Tested the project on Windows for cross-platform compatibility, including installing dependencies, setting up a separate database on Rutgers iLab, and testing the terminal and web interfaces. Encountered a model initialization issue with llama-cpp-python 0.3.38 and resolved it by switching to 0.3.18, using Codex for troubleshooting. Verified the expected results for all three hint questions and tested additional web queries, history navigation, and debug output.
+- **Sai Deepak Guddanti:** Tested the terminal and web interfaces on Windows and set up an independent iLab database. Resolved a model initialization crash by switching llama-cpp-python from 0.3.38 to 0.3.18 with Codex assistance, and verified all three hint questions plus additional web queries.
 -
 
 
