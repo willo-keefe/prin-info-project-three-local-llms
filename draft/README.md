@@ -76,10 +76,10 @@ repeat until the user types exactly: exit
 (We used VS Code Remote-SSH: drag the files into a `cs336_project3` folder on iLab and run the
 commands in VS Code's terminal. The plain `scp`/`ssh` commands below do the same.)
 
-From the Mac, copy the files to iLab (replace `NETID`):
+From the laptop (Mac Terminal or Windows PowerShell), copy the files to iLab (replace `NETID`):
 
 ```bash
-cd "Project 3 Prin Info"
+cd PROJECT_FOLDER     # the folder that contains database_llm.py
 scp ilab_script.py sql/import.sql sql/normalize.sql NETID@ilab.cs.rutgers.edu:~
 scp hmda_2017_nj_all-records_labels.csv NETID@ilab.cs.rutgers.edu:~/input.csv
 ```
@@ -101,17 +101,21 @@ python3 ilab_script.py "SELECT COUNT(*) FROM application;"      # 349563
 
 ### 2. On the laptop
 
-Shortcut: `bash setup_mac.sh` does all of the following (venv, packages, model download, tests).
+Tested on macOS (Apple M2). Windows steps are below the Mac steps; the program itself is the same
+on both.
+
+Mac shortcut: `bash setup_mac.sh` does all of the following (venv, packages, model download, tests).
 
 Requires Python 3.9+. On a Mac, install the Xcode command line tools first
 (`xcode-select --install`) so llama-cpp-python can compile; it uses the Apple GPU (Metal).
 
 ```bash
-cd "Project 3 Prin Info"
+cd PROJECT_FOLDER     # the folder that contains database_llm.py
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 # Model (2.49 GB) into models/:
+mkdir -p models
 curl -L -o models/Phi-4-mini-instruct-Q4_K_M.gguf \
   https://huggingface.co/unsloth/Phi-4-mini-instruct-GGUF/resolve/main/Phi-4-mini-instruct-Q4_K_M.gguf
 ```
@@ -124,6 +128,23 @@ instead, then run `bash setup_mac.sh` again:
 pip install llama-cpp-python --only-binary=llama-cpp-python \
   --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/metal
 ```
+
+**Windows (PowerShell).** Requires Python 3.9+ from python.org. `setup_mac.sh` is Mac-only, so
+use these steps. The prebuilt CPU version of llama-cpp-python avoids having to compile it (which
+would need Visual Studio Build Tools); without a GPU, expect roughly 1-2 minutes per question.
+
+```powershell
+cd PROJECT_FOLDER     # the folder that contains database_llm.py
+python -m venv .venv
+.venv\Scripts\activate
+pip install llama-cpp-python --only-binary=llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+pip install -r requirements.txt
+# Model (2.49 GB) into models\ (use curl.exe: plain "curl" in PowerShell is a different command):
+mkdir models
+curl.exe -L -o models\Phi-4-mini-instruct-Q4_K_M.gguf https://huggingface.co/unsloth/Phi-4-mini-instruct-GGUF/resolve/main/Phi-4-mini-instruct-Q4_K_M.gguf
+```
+
+On Windows, use `python` instead of `python3` in the commands below.
 
 ### 3. Run
 
@@ -144,7 +165,9 @@ Other options: `--model PATH` (another .gguf, e.g. Qwen), `--n-ctx` (default 409
 context (the assignment allows more than 2048). Listing every lookup code in the prompt was
 the single biggest accuracy gain (see Challenges).
 
-The tables are loaded in the pc898 database; to use it, run with PGDATABASE=pc898.
+**Database:** `ilab_script.py` connects to the database of whoever is logged in to iLab. Graders
+can load the tables into their own database with step 1 above (about 10 minutes); our copy is in
+the `pc898` database, which only our account can use.
 
 ### Tests
 
