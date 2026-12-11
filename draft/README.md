@@ -11,10 +11,7 @@ the result in plain English.
 
 ## Contributions
 
-- **Pardhav Chakka:** built this entire submission as an individual record: `ilab_script.py`,
-  `database_llm.py`, the prompt files, the web frontend, the tests and evaluation, the iLab
-  setup and the video. AI assistance (Claude) was used and is cited below; all chat transcripts
-  are included in `transcripts/`.
+- **Pardhav Chakka:** Worked on the development and integration of ilab_script.py and database_llm.py, prompt engineering, SQL extraction, query validation, and automatic error correction. Designed and developed the interactive web frontend, focusing on UI/UX, responsive layouts, debugging features, and performance optimization. Conducted extensive testing and evaluation of the local LLM, experimented with different prompting strategies to improve accuracy, and worked on the iLab database setup, SSH integration, and demonstration video. AI assistance (Claude and ChatGPT) was used and is documented in transcripts/.
 - **Will O'Keefe:** Set up repository and invited all collaborators. Generated a prompt txt file for the LLM made of prompts related to the database, wrote code in order to establish the SSH tunnel. Wrote code to create a normalized database to use in the project. Tested the project and frontend. Uploaded Claude transcripts for database code, prompt files, and ssh code with paramiko.
 - **Takanari Hori** Reproduced the full project on a Windows machine using the Vulkan build of llama-cpp-python and loaded and normalized the dataset in his own iLab PostgreSQL database. Tested the web frontend against each of the three extra credit requirements and the terminal program end to end, and found a wrong answer that runs without errors (Salem County read as Somerset). Recorded and edited the demo video and ran full tests according to the project instructions.
 - **Sai Deepak Guddanti:** Tested the terminal and web interfaces on Windows and set up an independent iLab database. Resolved a model initialization crash by switching llama-cpp-python from 0.3.38 to 0.3.18 with Codex assistance, and verified all three hint questions plus additional web queries.
