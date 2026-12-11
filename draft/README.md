@@ -6,7 +6,7 @@ runs on `postgres.cs.rutgers.edu` through an SSH connection to iLab, and the LLM
 the result in plain English.
 
 **Course:** CS 336:09, Principles of Information and Data Management, Fall 2026
-**Group 2:** Pardhav Chakka, Taki, Will O'Keefe, Sai Deepak Guddanti
+**Group 2:** Pardhav Chakka, Takanari Hori, Will O'Keefe, Sai Deepak Guddanti
 **Extra credit attempted:** Yes (web frontend, see below)
 
 ## Contributions
@@ -16,7 +16,7 @@ the result in plain English.
   setup and the video. AI assistance (Claude) was used and is cited below; all chat transcripts
   are included in `transcripts/`.
 - **Will O'Keefe:** Set up repository and invited all collaborators. Generated a prompt txt file for the LLM made of prompts related to the database, wrote code in order to establish the SSH tunnel. Wrote code to create a normalized database to use in the project. Tested the project and frontend. Uploaded Claude transcripts for database code, prompt files, and ssh code with paramiko.
-- **Taki, - _[fill in, or write "did not contribute to this submission"]_
+- **Takanari Hori** Reproduced the full project on a Windows machine using the Vulkan build of llama-cpp-python and loaded and normalized the dataset in his own iLab PostgreSQL database. Tested the web frontend against each of the three extra credit requirements and the terminal program end to end, and found a wrong answer that runs without errors (Salem County read as Somerset). Recorded and edited the demo video and ran full tests according to the project instructions.
 - **Sai Deepak Guddanti:** Tested the terminal and web interfaces on Windows and set up an independent iLab database. Resolved a model initialization crash by switching llama-cpp-python from 0.3.38 to 0.3.18 with Codex assistance, and verified all three hint questions plus additional web queries.
 -
 
